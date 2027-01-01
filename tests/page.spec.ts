@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { checkDrawing } from '../src/format/check';
 import type { Drawing } from '../src/format/types';
@@ -14,7 +14,7 @@ const line = { type: 'line', layer: 'A', start: [0, 0, 0], end: [10, 5, 0] };
 const drawing = (extra: object = {}) => ({ format: 'powerami-dwg', version: '1.0', units: 'ft', entities: [line], ...extra });
 
 const title = (page: Page) => page.locator('#view h2').first();
-async function open(page: Page, file: ReturnType<typeof dwg>, to: 'DWG to JSON' | 'JSON to DWG' = /\.json$/.test(file.name) ? 'JSON to DWG' : 'DWG to JSON') {
+async function open(page: Page, file: ReturnType<typeof dwg> | string, to: 'DWG to JSON' | 'JSON to DWG' = /\.json$/.test(typeof file === 'string' ? file : file.name) ? 'JSON to DWG' : 'DWG to JSON') {
   await page.getByRole('radio', { name: to }).check();
   await page.locator('#file').setInputFiles(file);
 }
@@ -88,14 +88,17 @@ test('the example file converts without changes', async ({ page }) => {
 test.describe('says what is wrong', () => {
   const locked = Buffer.from(sample('example_2018.dwg'));
   locked[0x18] = 1;
-  const cases: [string, ReturnType<typeof dwg>, string, string | RegExp][] = [
+  // Playwright sends at most 50 MB from memory.
+  const largeJson = 'tests/.files/large.json';
+  test.beforeAll(() => writeFileSync(largeJson, Buffer.alloc(60 * 1024 * 1024 + 1, ' ')));
+  const cases: [string, ReturnType<typeof dwg> | string, string, string | RegExp][] = [
     ['not a DWG', dwg(Buffer.from('hello, this is text')), 'The drawing could not be read', 'plan.dwg is not a DWG'],
     ['empty', dwg(Buffer.alloc(0)), 'The drawing could not be read', 'plan.dwg is empty'],
     ['cut short', dwg(sample('example_2018.dwg').subarray(0, 5000)), 'The drawing could not be read', 'plan.dwg looks damaged or cut short'],
     ['password', dwg(locked), 'The drawing could not be read', 'plan.dwg is password-protected'],
     ['old version', dwg(Buffer.from('AC1009 and more')), 'The drawing could not be read', /Its version is AC1009/],
     ['large DWG', dwg(Buffer.alloc(20 * 1024 * 1024 + 1)), 'This DWG is too large', /The limit is 20 MB/],
-    ['large JSON', json(' '.repeat(60 * 1024 * 1024 + 1)), 'This JSON is too large', /The limit is 60 MB/],
+    ['large JSON', largeJson, 'This JSON is too large', /The limit is 60 MB/],
     ['not JSON', json('{"format": '), 'No DWG was made', 'plan.json is not a JSON file'],
     ['no units', json(drawing({ units: undefined })), 'This JSON has no units', '“units” is missing'],
     ['a wrong radius', json(drawing({ entities: [line, { type: 'circle', layer: 'A', center: [0, 0, 0], radius: -1 }] })), 'No DWG was made', 'entities[1].radius must be a number above 0.'],
