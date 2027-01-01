@@ -22,6 +22,11 @@ The page also uses these fonts, served from its own address, under the SIL Open 
 | Inter Tight | © The Inter Project Authors | <https://github.com/rsms/inter> |
 | Geist Mono | © The Geist Project Authors | <https://github.com/vercel/geist-font> |
 
+The viewer draws CAD fonts with `src/viewer/simplex.lff`, the Roman Simplex font of
+[LibreCAD](https://github.com/LibreCAD/LibreCAD), marked public domain and GPL v2 or later. Its
+letters are the Hershey Fonts, originally created by Dr. A. V. Hershey at the U.S. National Bureau of
+Standards, with more letters by Rallaz.
+
 The empty drawing in `src/write/template.dxf` was made with [ezdxf](https://github.com/mozman/ezdxf) (MIT,
 © Manfred Moitzi) and then edited. The tests use [ACadSharp](https://github.com/DomCR/ACadSharp) (MIT), which is not part of
 the page.

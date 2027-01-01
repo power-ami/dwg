@@ -77,7 +77,8 @@ const SKIPPED: [RegExp, string, string][] = [
   [/^(LINE|LWPOLYLINE|ARC|CIRCLE|POINT|TEXT|MTEXT)$/, 'item', 'items'],
   [/^AEC|^AECC/, 'Civil 3D object', 'Civil 3D objects'],
 ];
-const named = (type: string): [string, string] => {
+/** One and many of something that was left out. */
+export const named = (type: string): [string, string] => {
   const known = SKIPPED.find(([pattern]) => pattern.test(type));
   return known ? [known[1], known[2]] : [`${type} object`, `${type} objects`];
 };

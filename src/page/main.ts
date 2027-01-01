@@ -1,10 +1,11 @@
 import { MAX_ITEMS } from '../format/check';
 import { toFile } from '../format/file';
-import type { Units } from '../format/types';
+import type { Drawing, Units } from '../format/types';
 import { DWG_VERSIONS, dwgVersion } from '../read/read';
 import type { Failure, Job, ReadDone, WriteDone } from '../worker/convert';
 import { convert, loadEngine, TIME_LIMIT } from './converter';
 import { button, card, copy, h, note, rows, save } from './dom';
+import { createViewer } from '../viewer/viewer';
 import { contents, count, items, leftOut, megabytes, range, summary, UNIT_NAMES, versionName } from './words';
 
 type To = Job['to'];
@@ -83,21 +84,41 @@ async function open(file: File) {
   else wasRead(file, outcome);
 }
 
+/** The drawing in the viewer. If that fails, the rest of the page still works. */
+function drawingCard(drawing: Drawing) {
+  const body = h('div', {}, h('p', { className: 'muted' }, 'Preparing the drawing.'));
+  const failed = () => body.replaceChildren(note('The drawing cannot be shown here', 'The conversion itself worked, and the download is not affected.'));
+  // After the page has shown the result, because a large drawing takes a moment.
+  setTimeout(() => {
+    try {
+      body.replaceChildren(createViewer(drawing, failed));
+    } catch (error) {
+      console.error(error);
+      failed();
+    }
+  }, 50);
+  const section = card('Drawing', null, body);
+  section.classList.add('broad');
+  return section;
+}
+
 function askUnits(file: File, done: ReadDone) {
   const select = h('select', {}, ...(['ft', 'us-ft', 'in', 'm', 'cm', 'mm', 'unitless'] as Units[]).map((u) => h('option', { value: u }, u === 'unitless' ? 'Leave without units' : UNIT_NAMES[u])));
   const go = () => {
     done.drawing.units = select.value as Units;
     if (done.drawing.source) done.drawing.source.unitsFrom = 'user';
-    wasRead(file, done);
+    wasRead(file, done, picture);
   };
+  const picture = drawingCard(done.drawing);
   show(
     card('This drawing has no units', null,
       h('label', { className: 'field' }, h('span', {}, 'Units it was drawn in'), select, h('small', {}, 'The numbers do not change, only the label.')),
       h('div', { className: 'row' }, button('Continue', go, 'main-button'), another())),
+    picture,
   );
 }
 
-function wasRead(file: File, { drawing, box, code }: ReadDone) {
+function wasRead(file: File, { drawing, box, code }: ReadDone, picture = drawingCard(drawing)) {
   const name = `${baseName(file)}.json`;
   const facts: [string, string][] = [
     ['Drawing version', versionName(drawing.source?.dwgVersion ?? '')],
@@ -116,6 +137,7 @@ function wasRead(file: File, { drawing, box, code }: ReadDone) {
         button('Download JSON', () => save(name, [json()], 'application/json'), 'main-button'),
         button('Copy JSON', (event) => void copy(event, json())),
         another())),
+    picture,
     card('What was read', null,
       rows('What was read', contents(drawing)),
       left.total > 0 && note(`${items(left.total, 'item')} ${left.total === 1 ? 'was' : 'were'} left out`, `${left.text} The JSON lists them under “skipped”.`),
@@ -154,6 +176,7 @@ function written(file: File, { dwg, dxf, drawing, units, notes, differences }: W
         button('Download DWG', () => save(`${name}.dwg`, [dwg], 'image/vnd.dwg'), 'main-button'),
         button('Download DXF instead', saveDxf),
         another())),
+    drawingCard(drawing),
   );
 }
 
