@@ -12,12 +12,16 @@
     "typecheck": "tsc --noEmit",
     "samples": "node tests/fetch-samples.mjs",
     "build:test": "vite build --config tests/vite.config.ts",
-    "test": "npm run samples && npm run build:test && playwright test"
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "npm run samples && vitest run tests/unit",
+    "test:browser": "npm run samples && npm run build:test && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "ajv": "^8.21.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

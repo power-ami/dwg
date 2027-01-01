@@ -1,0 +1,1040 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "powerami-dwg 1.0",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "units",
+    "entities"
+  ],
+  "properties": {
+    "format": {
+      "const": "powerami-dwg"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+$"
+    },
+    "units": {
+      "enum": [
+        "in",
+        "ft",
+        "us-ft",
+        "mm",
+        "cm",
+        "m",
+        "unitless"
+      ]
+    },
+    "lineTypeScale": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "lineTypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "pattern"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "text",
+                "style",
+                "height",
+                "offset"
+              ],
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "style": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "offset": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "rotation": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "textStyles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "font"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "font": {
+            "type": "string",
+            "minLength": 1
+          },
+          "widthFactor": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "oblique": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "color"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          },
+          "lineType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lineWeight": {
+            "$ref": "#/$defs/lineWeight"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "plot": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "basePoint",
+          "entities"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "basePoint": {
+            "$ref": "#/$defs/point"
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tag": {
+                  "type": "string",
+                  "pattern": "^\\S+$"
+                },
+                "position": {
+                  "$ref": "#/$defs/point"
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "rotation": {
+                  "type": "number"
+                },
+                "visible": {
+                  "type": "boolean"
+                },
+                "style": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "widthFactor": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "oblique": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "tag",
+                "position",
+                "height"
+              ]
+            }
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/entity"
+            }
+          }
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "maxItems": 200000,
+      "items": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "layouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "paper",
+          "entities"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "pattern": "^[Mm][Oo][Dd][Ee][Ll]$"
+            }
+          },
+          "paper": {
+            "type": "object",
+            "required": [
+              "size",
+              "unit"
+            ],
+            "properties": {
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "unit": {
+                "enum": [
+                  "mm",
+                  "in"
+                ]
+              },
+              "margins": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          },
+          "entities": {
+            "type": "array",
+            "maxItems": 200000,
+            "items": {
+              "$ref": "#/$defs/sheetEntity"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "color": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        {
+          "enum": [
+            "byLayer",
+            "byBlock"
+          ]
+        }
+      ]
+    },
+    "lineWeight": {
+      "enum": [
+        0,
+        0.05,
+        0.09,
+        0.13,
+        0.15,
+        0.18,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.5,
+        0.53,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1,
+        1.06,
+        1.2,
+        1.4,
+        1.58,
+        2,
+        2.11,
+        "default",
+        "byLayer",
+        "byBlock"
+      ]
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "type",
+        "layer"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "line",
+            "polyline",
+            "circle",
+            "arc",
+            "point",
+            "text",
+            "mtext",
+            "insert"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "line"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "line"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "start": {
+                "$ref": "#/$defs/point"
+              },
+              "end": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "start",
+              "end"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "polyline"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "polyline"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 3
+                }
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "elevation": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "points"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "circle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "circle"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "center": {
+                "$ref": "#/$defs/point"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "center",
+              "radius"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "arc"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "arc"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "center": {
+                "$ref": "#/$defs/point"
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "startAngle": {
+                "type": "number"
+              },
+              "endAngle": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "center",
+              "radius",
+              "startAngle",
+              "endAngle"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "point"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "point"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "position"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rotation": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              },
+              "style": {
+                "type": "string",
+                "minLength": 1
+              },
+              "widthFactor": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "oblique": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "position",
+              "height",
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "mtext"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "mtext"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rotation": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              },
+              "style": {
+                "type": "string",
+                "minLength": 1
+              },
+              "attachment": {
+                "enum": [
+                  "topLeft",
+                  "topCenter",
+                  "topRight",
+                  "middleLeft",
+                  "middleCenter",
+                  "middleRight",
+                  "bottomLeft",
+                  "bottomCenter",
+                  "bottomRight"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "position",
+              "height",
+              "width",
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "insert"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "insert"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              },
+              "lineType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "lineWeight": {
+                "$ref": "#/$defs/lineWeight"
+              },
+              "lineTypeScale": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "visible": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "block": {
+                "type": "string",
+                "minLength": 1
+              },
+              "position": {
+                "$ref": "#/$defs/point"
+              },
+              "scale": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "rotation": {
+                "type": "number"
+              },
+              "attributes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tag": {
+                      "type": "string",
+                      "pattern": "^\\S+$"
+                    },
+                    "position": {
+                      "$ref": "#/$defs/point"
+                    },
+                    "height": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "rotation": {
+                      "type": "number"
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "style": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "widthFactor": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "oblique": {
+                      "type": "number"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tag",
+                    "value",
+                    "position",
+                    "height"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "type",
+              "layer",
+              "block",
+              "position"
+            ]
+          }
+        }
+      ]
+    },
+    "viewport": {
+      "type": "object",
+      "required": [
+        "type",
+        "layer",
+        "center",
+        "width",
+        "height",
+        "viewCenter",
+        "viewHeight"
+      ],
+      "properties": {
+        "type": {
+          "const": "viewport"
+        },
+        "layer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "lineType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lineWeight": {
+          "$ref": "#/$defs/lineWeight"
+        },
+        "lineTypeScale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "center": {
+          "$ref": "#/$defs/point"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "viewCenter": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "viewHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "twist": {
+          "type": "number"
+        },
+        "hiddenLayers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "locked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "sheetEntity": {
+      "if": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "viewport"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/viewport"
+      },
+      "else": {
+        "$ref": "#/$defs/entity"
+      }
+    }
+  },
+  "description": "The page also checks rules a schema cannot: 30 MB, and 200,000 items in all, counting every attribute and each block's contents once; names used must be listed; sheet names must be unique."
+}
