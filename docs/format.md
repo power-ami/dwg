@@ -119,10 +119,12 @@ error.
 }
 ```
 
-- A layer needs `name` and `color`. `lineType`, `lineWeight`, `visible` and `plot` are optional. A layer that is used but not listed is made with color 7. Names that
+- A layer needs `name` and `color`. `lineType`, `lineWeight`, `visible` and `plot` are optional. A layer that is used
+  but not listed is made with color 7. Names that
   differ only in capitals are the same name.
 - **Color** is an AutoCAD color number from 1 to 255. An item's color can also be `"byLayer"` or `"byBlock"`.
-- **Line type:** each needs `name` and `pattern`, and can have a `description`. A positive number in `pattern` is a dash, a negative number is a gap, and 0 is a dot, in
+- **Line type:** each needs `name` and `pattern`, and can have a `description`. A positive number in `pattern` is a
+  dash, a negative number is a gap, and 0 is a dot, in
   drawing units. `Continuous` is always there and is not listed. An item can also use `"byBlock"`.
 - **Text in a line type:** each entry of `texts` needs `at`, `text`, `style`, `height` and `offset`, and can
   have `rotation`. `at` says which entry of `pattern` is the gap that holds the text, counting from 0.

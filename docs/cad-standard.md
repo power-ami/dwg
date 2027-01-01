@@ -1,6 +1,6 @@
-# PowerAMI CAD standard, version 1.1
+# PowerAMI CAD standard, version 1.2
 
-Approved December 31, 2026. Replaces version 1.0.
+Approved January 1, 2027. Replaces version 1.1.
 
 This is PowerAMI's own standard for how drawings are drawn, named and plotted, so that any engineer can open one, read it and merge it into their own set without rework. Layer names borrow the shape of the US National CAD Standard (NCS), but this is not an NCS-compliant standard: it uses A for array and adds its own groups for solar.
 
@@ -25,6 +25,7 @@ An app writes one JSON file, and the DWG page turns it into one R2000 DWG. That 
 | Text | Annotative | Fixed height: the printed height times the scale of the main sheet |
 | Small equipment symbols | Annotative, so they print at one size | Sized for the main sheet's scale |
 | Linetypes with text | FENCE\_X and the UTIL set | The plain stand-ins DASHDOT and DOT, until the DWG page can write text in a line |
+| Linetype scale (LTSCALE) | 1 | 1 with sheets. Without sheets, the drawing's scale, so dashes show in the model view (section on linetypes) |
 | Hatches | As in this standard | Left out. The outline and a label carry the meaning |
 | Dimensions | As in this standard | Left out, never drawn as loose lines |
 | Non-plot layers | Set not to plot | The same, once the JSON format has a setting for it. Until then, leave G-NPLT off |
@@ -192,7 +193,8 @@ Patterns list dash, gap, dash, gap in turn. Text in a line is 0.08 in or 2 mm hi
 **Rules**
 
 - **Our own linetype files.** The standard ships one imperial and one metric file with the same names, and every drawing carries the definitions it uses. Nothing depends on a linetype someone else has loaded.
-- **Patterns are in paper units**, inches or millimetres, so dashes print the same size at every scale. Set LTSCALE 1, PSLTSCALE 1, MSLTSCALE 1 and CELTSCALE 1, and leave every object’s linetype scale at 1.
+- **Patterns are in paper units**, inches or millimetres, so dashes print the same size at every scale. Set LTSCALE 1, PSLTSCALE 1, MSLTSCALE 1 and CELTSCALE 1, and leave every object’s linetype scale at 1. App drawings without sheets differ in LTSCALE only, as the next rule says.
+- **App drawings without sheets set LTSCALE to the drawing's scale.** In feet, that is the feet in one printed inch: 100 for 1 in = 100 ft. In metres, it is the scale divided by 1000: 0.5 for 1:500. AutoCAD turns MSLTSCALE off when it opens a file as old as R2000, so with LTSCALE 1 the dashes would be too short to see and lines would look solid. If sheets are added later, set LTSCALE back to 1.
 - **Property lines** use PHANTOM, the surveyor’s long dash and two short dashes, at 0.50 mm in violet. Setbacks use DASHED so they never read as a boundary. Drainage areas also use PHANTOM, at 0.18 mm in green, so weight and colour keep them apart from property lines.
 - **Contours:** existing contours are DASHED and proposed contours are CONTINUOUS, so they can be told apart in a black and white print.
 - **Complex linetypes are native**, with their text inside the definition. Never imitate one with separate dashes or text objects, and never give a plain pattern the name of a complex one: two drawings that use one name for two patterns clash when they are merged.

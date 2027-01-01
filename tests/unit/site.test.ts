@@ -26,8 +26,8 @@ const pieces = (source: string) =>
 describe('the CAD standard', () => {
   const page = readDocument(standard, (to) => to);
   const html = `${page.title}, version ${page.version} ${page.intro.join(' ')} ${sectionsHtml(page)}`;
-  it('is version 1.1 with 58 layers and two of AutoCAD', () => {
-    expect(standardVersion(standard)).toBe('1.1');
+  it('is version 1.2 with 58 layers and two of AutoCAD', () => {
+    expect(standardVersion(standard)).toBe('1.2');
     expect(standardLayers(standard)).toHaveLength(60);
   });
   it('is on the page word for word', () => {
