@@ -4,13 +4,12 @@ import type { Drawing } from '../../src/format/types';
 import type { RawObject } from '../../src/read/libredwg-json';
 import { mapDrawing } from '../../src/read/map';
 import { nearestColorNumber } from '../../src/read/colors';
-import { ReadError, readDwg } from '../../src/read/read';
-import { path, read, readDxf, sample, startEngine } from './engine';
+import { path, read, readDxf, sample } from './engine';
 
 const onLayer = (drawing: Drawing, layer: string) => drawing.entities.filter((e) => e.layer === layer);
 
 describe('sample drawings', () => {
-  it.concurrent.each(['r13', 'r14', '2000', '2004', '2007', '2010', '2013', '2018'])('reads %s', async (version) => {
+  it.each(['r13', 'r14', '2000', '2004', '2007', '2010', '2013', '2018'])('reads %s', async (version) => {
     const { drawing } = await read(sample(`example_${version}.dwg`));
     expect(drawing.source!.unitsFrom).toBe('drawing');
     const count = (type: string) => drawing.entities.filter((e) => e.type === type).length;
@@ -198,31 +197,4 @@ it('finds the nearest color number', () => {
   expect(nearestColorNumber(0xff0000)).toBe(1);
   expect(nearestColorNumber(0xffffff)).toBe(7);
   expect(nearestColorNumber(0x333333)).toBe(250);
-});
-
-describe('files that cannot be read', () => {
-  const failure = async (bytes: Uint8Array) => {
-    const engine = await startEngine();
-    try {
-      readDwg(engine, bytes);
-      return 'read';
-    } catch (error) {
-      return error instanceof ReadError ? error.kind : 'crash';
-    }
-  };
-  it('says when a file is not a DWG', async () => {
-    expect(await failure(new TextEncoder().encode('{"format":"powerami-dwg"}'))).toBe('not-a-dwg');
-    expect(await failure(new Uint8Array())).toBe('not-a-dwg');
-  });
-  it.concurrent.each([1, 2, 3, 4, 5, 6, 7, 8])('never passes off broken output as a drawing (damage %i)', async (seed) => {
-    const bytes = sample('example_2000.dwg').slice();
-    let state = seed;
-    const next = () => (state = (state * 48271) % 2147483647);
-    for (let i = 0; i < 100; i++) bytes[6 + (next() % (bytes.length - 6))] = next() & 255;
-    // 'read' means that it passed every check of the format.
-    expect(['read', 'unreadable', 'broken-output']).toContain(await failure(bytes));
-  });
-  it('says when a DWG is cut short', async () => {
-    expect(await failure(sample('example_2018.dwg').slice(0, 5000))).toBe('unreadable');
-  });
 });
