@@ -1,0 +1,23 @@
+{
+  "name": "powerami-dwg",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Converts DWG drawings to JSON and back, in the browser",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "samples": "node tests/fetch-samples.mjs",
+    "build:test": "vite build --config tests/vite.config.ts",
+    "test": "npm run samples && npm run build:test && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
