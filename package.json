@@ -14,7 +14,8 @@
     "build:test": "vite build --config tests/vite.config.ts",
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "npm run samples && vitest run tests/unit --testTimeout 30000",
-    "test:browser": "npm run samples && npm run build:test && playwright test"
+    "test:browser": "npm run samples && npm run build:test && playwright test",
+    "test:acadsharp": "vitest run tests/acadsharp"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

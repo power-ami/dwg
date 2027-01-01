@@ -3,7 +3,7 @@
 A web page that turns a DWG drawing into JSON, and JSON in the same format back into an R2000 DWG.
 Everything happens in the browser. Drawings are never uploaded.
 
-Version 1 is being built. So far this repo holds the browser build of LibreDWG, the JSON format, and reading a DWG into it.
+Version 1 is being built. So far this repo holds the browser build of LibreDWG, the JSON format, and converting between it and DWG.
 
 ## Working on it
 
@@ -21,9 +21,11 @@ The tests download LibreDWG's public sample drawings. Only made-up drawings go i
 - `libredwg/`: our browser build of LibreDWG, and how to rebuild it
 - `docs/format.md`: the JSON format, with a JSON Schema and an example file
 - `src/format/`: the format's types and checks
-- `src/read/`: LibreDWG's JSON to ours
+- `src/read/`: DWG to our JSON
+- `src/write/`: our JSON to an R2000 DXF and DWG, and the check that reads the DWG back
 - `src/engine/`: loads that build and calls it
-- `tests/`: unit tests, and tests in Chromium, Firefox and WebKit
+- `tests/`: unit tests, tests in Chromium, Firefox and WebKit, and a check of our DWG files with a second
+  reader, ACadSharp (`npm run test:acadsharp`, needs .NET 10)
 
 ## License
 

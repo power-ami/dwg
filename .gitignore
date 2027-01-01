@@ -5,3 +5,5 @@ libredwg/build/
 test-results/
 playwright-report/
 tests/.files/
+tests/acadsharp/bin/
+tests/acadsharp/obj/

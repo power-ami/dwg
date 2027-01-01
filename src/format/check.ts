@@ -22,6 +22,7 @@ const notNegative: Rule = (v) => (isNumber(v) && v >= 0 ? undefined : 'must be 0
 const flag: Rule = (v) => (typeof v === 'boolean' ? undefined : 'must be true or false');
 const anyText: Rule = (v) => (typeof v === 'string' ? undefined : 'must be text');
 const text: Rule = (v) => (typeof v === 'string' && v !== '' ? undefined : 'must be text that is not empty');
+const oneLine: Rule = (v) => (typeof v === 'string' && !/[\r\n]/.test(v) ? undefined : 'must be text on one line');
 const tag: Rule = (v) => (typeof v === 'string' && /^\S+$/.test(v) ? undefined : 'must be text without spaces');
 const numbers =
   (count: number, each: Rule = number): Rule =>
@@ -70,7 +71,7 @@ const ENTITIES: Record<string, Fields> = {
   circle: { ...BASE, center: need(point), radius: need(positive) },
   arc: { ...BASE, center: need(point), radius: need(positive), startAngle: need(number), endAngle: need(number) },
   point: { ...BASE, position: need(point) },
-  text: { ...BASE, ...LOOK, position: need(point), height: need(positive), rotation: may(number), text: need(anyText) },
+  text: { ...BASE, ...LOOK, position: need(point), height: need(positive), rotation: may(number), text: need(oneLine) },
   mtext: {
     ...BASE, position: need(point), height: need(positive), width: need(positive), rotation: may(number),
     text: need(anyText), style: may(text), attachment: may(oneOf(ATTACHMENTS)),
@@ -84,7 +85,7 @@ const VIEWPORT: Fields = {
 const DEFINITION: Fields = {
   ...LOOK, tag: need(tag), position: need(point), height: need(positive), rotation: may(number), visible: may(flag),
 };
-const ATTRIBUTE: Fields = { ...DEFINITION, value: need(anyText) };
+const ATTRIBUTE: Fields = { ...DEFINITION, value: need(oneLine) };
 const TOP: Fields = {
   units: need(oneOf(['in', 'ft', 'us-ft', 'mm', 'cm', 'm', 'unitless'])), entities: need(list), lineTypeScale: may(positive),
   lineTypes: may(list), textStyles: may(list), layers: may(list), blocks: may(list), layouts: may(list),
@@ -170,11 +171,14 @@ export function checkDrawing(input: unknown): Problem[] {
   items(input.lineTypes).forEach((type, i) => {
     if (!isObject(type)) return;
     const gaps = items(type.pattern).length;
+    const used = new Set<unknown>();
     items(type.texts).forEach((entry, k) => {
       const path = `lineTypes[${i}].texts[${k}]`;
       if (!fields(entry, LINE_TYPE_TEXT, path)) return;
       listed(entry.style, styles, `${path}.style`, 'textStyles');
       if (isNumber(entry.at) && entry.at >= gaps) say(`${path}.at`, 'points past the end of pattern');
+      if (used.has(entry.at)) say(`${path}.at`, 'is the same gap as another text');
+      used.add(entry.at);
     });
   });
 

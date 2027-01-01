@@ -58,7 +58,7 @@ Every item needs `type` and `layer`.
 - The `position` of `text` is the left end of its baseline. `mtext` has an `attachment` that says which
   corner or edge its position refers to: `topLeft` (when missing), `topCenter`, `topRight`, `middleLeft`,
   `middleCenter`, `middleRight`, `bottomLeft`, `bottomCenter` or `bottomRight`. Its `width` is where lines
-  wrap. A new line is `\n`.
+  wrap. A new line is `\n`. `text` and attribute values stay on one line.
 - Text can hold AutoCAD's own codes, such as `%%d` or `\H1.5x;`. They are kept as they are.
 
 ## Blocks and attributes
@@ -130,7 +130,7 @@ error.
   drawing units. `Continuous` is always there and is not listed. An item can also use `"byBlock"`.
 - **Text in a line type:** each entry of `texts` needs `at`, `text`, `style`, `height` and `offset`, and can
   have `rotation`. `at` says which entry of `pattern` is the gap that holds the text, counting from 0.
-  `offset` is measured from the end of that gap.
+  A gap holds one text. `offset` is measured from the end of that gap.
 - **Thickness** (`lineWeight`) is in millimetres on paper: 0, 0.05, 0.09, 0.13, 0.15, 0.18, 0.2, 0.25, 0.3,
   0.35, 0.4, 0.5, 0.53, 0.6, 0.7, 0.8, 0.9, 1, 1.06, 1.2, 1.4, 1.58, 2 or 2.11. It can also be `"default"`,
   `"byLayer"` or `"byBlock"`. A polyline's `width` is different: it is a real width in drawing units.
@@ -203,6 +203,15 @@ These are ignored when writing.
   block it came from and a number, such as `PILE (variant 1)`. Other unnamed blocks become
   `Unnamed block (1)`, and so on.
 - A true color becomes the nearest AutoCAD color number.
+
+## What changes when writing
+
+- Names cannot hold ``< > / \ " : ; ? * , = ` ``. Each of these becomes `-`. A `|`, which marks a name from an
+  external reference, becomes `$0$`, as AutoCAD's own Bind command does. The page lists every changed name.
+- A block's base point is written at height 0, and the block's contents are lowered to match. The block looks
+  the same.
+- The DWG is read back and compared with the file, to within 0.000001 drawing units. If anything differs, only
+  the DXF is offered.
 
 ## What the format does not hold
 
