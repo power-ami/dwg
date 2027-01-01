@@ -9,7 +9,7 @@ import { createViewer } from '../viewer/viewer';
 import { contents, count, items, leftOut, megabytes, range, summary, UNIT_NAMES, versionName } from './words';
 
 type To = Job['to'];
-const LIMITS: Record<To, number> = { json: 20 * 1024 * 1024, dwg: 30 * 1024 * 1024 };
+const LIMITS: Record<To, number> = { json: 20 * 1024 * 1024, dwg: 60 * 1024 * 1024 };
 const SOURCE: Record<To, string> = { json: 'DWG', dwg: 'JSON' };
 
 const view = document.querySelector<HTMLDivElement>('#view')!;

@@ -1,0 +1,42 @@
+name: Size
+
+# The largest files the page takes, in every browser it supports.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/size.yml
+      - tests/size.spec.ts
+      - libredwg/dist/**
+      - src/read/**
+      - src/write/**
+      - src/page/**
+      - src/viewer/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: size-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    name: size (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, install: chromium }
+          - { project: edge, install: msedge }
+          - { project: firefox, install: firefox }
+          - { project: webkit, install: webkit }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.install }}
+      - run: npm run test:size -- --workers 1 --project ${{ matrix.project }}

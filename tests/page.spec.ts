@@ -95,7 +95,7 @@ test.describe('says what is wrong', () => {
     ['password', dwg(locked), 'The drawing could not be read', 'plan.dwg is password-protected'],
     ['old version', dwg(Buffer.from('AC1009 and more')), 'The drawing could not be read', /Its version is AC1009/],
     ['large DWG', dwg(Buffer.alloc(20 * 1024 * 1024 + 1)), 'This DWG is too large', /The limit is 20 MB/],
-    ['large JSON', json(' '.repeat(30 * 1024 * 1024 + 1)), 'This JSON is too large', /The limit is 30 MB/],
+    ['large JSON', json(' '.repeat(60 * 1024 * 1024 + 1)), 'This JSON is too large', /The limit is 60 MB/],
     ['not JSON', json('{"format": '), 'No DWG was made', 'plan.json is not a JSON file'],
     ['no units', json(drawing({ units: undefined })), 'This JSON has no units', '“units” is missing'],
     ['a wrong radius', json(drawing({ entities: [line, { type: 'circle', layer: 'A', center: [0, 0, 0], radius: -1 }] })), 'No DWG was made', 'entities[1].radius must be a number above 0.'],

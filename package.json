@@ -18,6 +18,7 @@
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "npm run samples && vitest run tests/unit --testTimeout 90000",
     "test:browser": "npm run samples && npm run build && npm run build:test && playwright test",
+    "test:size": "npm run build && npm run build:test && SIZE=1 playwright test",
     "test:acadsharp": "vitest run tests/acadsharp",
     "cad-standard": "node scripts/cad-standard-pdf.mjs"
   },

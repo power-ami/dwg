@@ -31,7 +31,8 @@ The tests download LibreDWG's public sample drawings. Only made-up drawings go i
 - `functions/`, `src/access/`: the sign-in check, see `docs/deploy.md`
 - `src/engine/`: loads that build and calls it
 - `tests/`: unit tests, tests in Chromium, Firefox and WebKit, and a check of our DWG files with a second
-  reader, ACadSharp (`npm run test:acadsharp`, needs .NET 10)
+  reader, ACadSharp (`npm run test:acadsharp`, needs .NET 10). `npm run test:size` converts the largest files
+  the page takes, in those browsers and Edge
 
 ## License
 
