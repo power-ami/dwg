@@ -1,7 +1,7 @@
 {
   "name": "powerami-dwg",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Converts DWG drawings to JSON and back, in the browser",
   "license": "GPL-3.0-only",
   "type": "module",

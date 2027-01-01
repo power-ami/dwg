@@ -3,7 +3,7 @@
 A web page that turns a DWG drawing into JSON, and JSON in the same format back into an R2000 DWG.
 Everything happens in the browser. Drawings are never uploaded.
 
-Version 1 is being built. So far this repo holds the converter page, the sign-in check in front of it, and the JSON format.
+The page shows the drawing it converts, and documents the JSON format, so any program can read or write it.
 
 ## Working on it
 
