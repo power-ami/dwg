@@ -9,7 +9,11 @@ export interface LibreDwgModule {
   };
 }
 export default function createModule(options: {
-  wasmBinary: Uint8Array;
+  wasmBinary?: Uint8Array;
+  instantiateWasm?: (
+    imports: WebAssembly.Imports,
+    done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
+  ) => void;
   print?: (line: string) => void;
   printErr?: (line: string) => void;
 }): Promise<LibreDwgModule>;

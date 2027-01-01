@@ -13,6 +13,15 @@ with no warranty. The browser build in `libredwg/dist` also contains:
 
 The exact versions are in `libredwg/versions.env`. Each release attaches the exact LibreDWG source.
 
+The page also uses these fonts, served from its own address, under the SIL Open Font License 1.1
+(<https://openfontlicense.org>):
+
+| Font | Copyright | Source |
+| --- | --- | --- |
+| Inter | © The Inter Project Authors | <https://github.com/rsms/inter> |
+| Inter Tight | © The Inter Project Authors | <https://github.com/rsms/inter> |
+| Geist Mono | © The Geist Project Authors | <https://github.com/vercel/geist-font> |
+
 The empty drawing in `src/write/template.dxf` was made with [ezdxf](https://github.com/mozman/ezdxf) (MIT,
 © Manfred Moitzi) and then edited. The tests use [ACadSharp](https://github.com/DomCR/ACadSharp) (MIT), which is not part of
 the page.

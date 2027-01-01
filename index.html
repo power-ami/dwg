@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>DWG converter | PowerAMI</title>
+    <link rel="stylesheet" href="/src/page/style.css" />
+    <script type="module" src="/src/page/main.ts"></script>
+  </head>
+  <body>
+    <!-- header -->
+    <main class="main">
+      <div class="head">
+        <h1>DWG converter</h1>
+        <p class="lead">
+          Turn a DWG drawing into a JSON file, or a JSON file into a DWG. Your files stay on this computer: nothing is
+          uploaded.
+        </p>
+      </div>
+      <fieldset class="choices">
+        <legend>What do you want to do?</legend>
+        <label><input type="radio" name="to" value="json" checked /><span>DWG to JSON<small>Read a drawing</small></span></label>
+        <label><input type="radio" name="to" value="dwg" /><span>JSON to DWG<small>Write an R2000 drawing</small></span></label>
+      </fieldset>
+      <input type="file" id="file" hidden />
+      <div id="view" aria-live="polite"><noscript>This page needs JavaScript.</noscript></div>
+    </main>
+    <!-- footer -->
+  </body>
+</html>

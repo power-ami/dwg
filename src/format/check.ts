@@ -111,7 +111,7 @@ const PAPER: Fields = { size: need(numbers(2, positive)), unit: need(oneOf(['mm'
 const key = (name: string) => name.toLowerCase();
 
 /** Lists what is wrong with a drawing, up to 20 problems. An empty list means it follows the format. */
-export function checkDrawing(input: unknown): Problem[] {
+export function checkDrawing(input: unknown, maxItems = MAX_ITEMS): Problem[] {
   const problems: Problem[] = [];
   const full = () => problems.length >= MAX_PROBLEMS;
   const say = (path: string, message: string) => {
@@ -234,8 +234,8 @@ export function checkDrawing(input: unknown): Problem[] {
     if (isObject(layout.paper)) fields(layout.paper, PAPER, `layouts[${i}].paper`);
     entities(layout.entities, `layouts[${i}].entities`, true);
   });
-  if (count > MAX_ITEMS)
-    problems.unshift({ path: '', message: `The file has ${count.toLocaleString('en-US')} items. The limit is ${MAX_ITEMS.toLocaleString('en-US')}` });
+  if (count > maxItems)
+    problems.unshift({ path: '', message: `The file has ${count.toLocaleString('en-US')} items. The limit is ${maxItems.toLocaleString('en-US')}` });
   return problems.slice(0, MAX_PROBLEMS);
 }
 

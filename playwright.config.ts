@@ -12,11 +12,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173' },
-  webServer: {
-    command: 'npx vite preview --config tests/vite.config.ts',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    { command: 'npx vite preview --config tests/vite.config.ts', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI },
+    { command: 'npx vite preview', url: 'http://localhost:4174', reuseExistingServer: !process.env.CI },
+  ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { executablePath } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
