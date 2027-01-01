@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using ACadSharp;
 using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.Objects;
 using ACadSharp.Tables;
 using CSMath;
 
@@ -57,6 +58,25 @@ JsonObject Read(string file)
             ["entities"] = List(b.Entities.Where(e => e is not AttributeDefinition), Item),
         }),
         ["entities"] = List(d.Entities, Item),
+        ["layouts"] = List(d.Layouts.Where(l => l.IsPaperSpace && l.AssociatedBlock.Entities.Any()).OrderBy(l => l.TabOrder), Sheet),
+    };
+}
+
+JsonObject Sheet(Layout l)
+{
+    var mm = l.PaperUnits == PlotPaperUnits.Inches ? 25.4 : 1;
+    return new JsonObject
+    {
+        ["name"] = l.Name,
+        ["paper"] = new JsonObject
+        {
+            ["size"] = new JsonArray(l.PaperWidth / mm, l.PaperHeight / mm), ["unit"] = mm == 1 ? "mm" : "in",
+            ["margins"] = new JsonArray(l.UnprintableMargin.Left / mm, l.UnprintableMargin.Bottom / mm, l.UnprintableMargin.Right / mm, l.UnprintableMargin.Top / mm),
+        },
+        // The corner of the paper, from the corner of the part that prints, where AutoCAD counts from.
+        ["corner"] = P2(l.MinLimits),
+        // The first viewport is the sheet itself.
+        ["entities"] = List(l.AssociatedBlock.Entities.Where(e => e != l.AssociatedBlock.Entities.OfType<Viewport>().First()), Item),
     };
 }
 
@@ -69,6 +89,18 @@ JsonObject Attribute(AttributeBase a, string? value)
     };
     if (value != null) o["value"] = value;
     return o;
+}
+
+JsonObject View(Viewport v)
+{
+    // A DWG keeps the middle of the view as it is after the turn.
+    var (x, y, cos, sin) = (v.ViewCenter.X, v.ViewCenter.Y, Math.Cos(v.TwistAngle), Math.Sin(v.TwistAngle));
+    return new()
+    {
+        ["type"] = "viewport", ["center"] = P3(v.Center), ["width"] = v.Width, ["height"] = v.Height,
+        ["viewCenter"] = new JsonArray(cos * x + sin * y, cos * y - sin * x), ["viewHeight"] = v.ViewHeight,
+        ["twist"] = Degrees(v.TwistAngle), ["locked"] = ((int)v.Status & 0x4000) != 0,
+    };
 }
 
 JsonObject Item(Entity e)
@@ -104,6 +136,7 @@ JsonObject Item(Entity e)
             ["type"] = "insert", ["block"] = i.Block.Name, ["position"] = P3(i.InsertPoint), ["scale"] = new JsonArray(i.XScale, i.YScale, i.ZScale),
             ["rotation"] = Degrees(i.Rotation), ["attributes"] = List(i.Attributes, a => Attribute(a, a.Value)),
         },
+        Viewport v => View(v),
         _ => new() { ["type"] = e.ObjectName },
     };
     o["layer"] = e.Layer.Name;

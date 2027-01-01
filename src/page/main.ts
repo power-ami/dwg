@@ -160,13 +160,14 @@ function written(file: File, { dwg, dxf, drawing, units, notes, differences }: W
           another())),
     );
   const all = drawing.entities.length;
+  const sheets = drawing.layouts?.length ?? 0;
   show(
     card(`${name}.dwg`, 'Ready',
       rows('Result', [
         ['Format', 'DWG R2000 (AC1015)'],
         ['Units', UNIT_NAMES[units]],
         ['Written', summary(drawing)],
-        ['Read back and compared', all === 1 ? 'The item matches the JSON' : `All ${count(all)} items match the JSON`],
+        ['Read back and compared', all === 1 && !sheets ? 'The item matches the JSON' : `All ${count(all)} items${sheets ? ` and ${items(sheets, 'sheet')}` : ''} match the JSON`],
       ]),
       units === 'us-ft' &&
         note('The DWG is labelled feet, not US survey feet', 'This DWG version has no label for US survey feet. The numbers are unchanged, so set the units in your CAD program before you use its coordinates.'),

@@ -94,6 +94,20 @@ export interface RawObject {
   first_entity?: Handle;
   last_entity?: Handle;
 
+  width?: number;
+  view_target?: number[];
+  VIEWDIR?: number[];
+  VIEWTWIST?: number;
+  VIEWSIZE?: number;
+  VIEWCTR?: number[];
+  status_flag?: number;
+  frozen_layers?: Handle[];
+
+  layout_name?: string;
+  tab_order?: number;
+  LIMMIN?: number[];
+  LIMMAX?: number[];
+
   frozen?: number;
   off?: number;
   flag0?: number;

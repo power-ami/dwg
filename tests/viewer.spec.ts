@@ -119,6 +119,49 @@ test('looks like the approved picture', async ({ page, browserName }) => {
   await expect(canvas(page)).toHaveScreenshot('everything.png', { maxDiffPixelRatio: 0.01, mask: [page.locator('.hint')] });
 });
 
+test('shows sheets, with the drawing in their viewports', async ({ page }) => {
+  await open(page, {
+    ...plan,
+    layouts: [
+      {
+        name: 'S-101', paper: { size: [420, 297], unit: 'mm', margins: [10, 10, 10, 10] },
+        entities: [
+          { type: 'viewport', layer: 'OFF', center: [210, 200, 0], width: 400, height: 150, viewCenter: [E + 20, N], viewHeight: 30 },
+          { type: 'viewport', layer: 'S-BOLT', center: [210, 70, 0], width: 100, height: 60, viewCenter: [E + 20, N], viewHeight: 30, hiddenLayers: ['S-PILE'] },
+          { type: 'text', layer: 'G-NOTE', position: [20, 20, 0], height: 10, text: 'SHEET NOTE' },
+        ],
+      },
+      { name: 'S-102', paper: { size: [36, 24], unit: 'in' }, entities: [] },
+    ],
+  });
+  await expect(page.getByText('and 2 sheets with 2 viewports')).toBeVisible();
+  await expect(page.getByText('All 6 items and 2 sheets match the JSON')).toBeVisible();
+  const c = canvas(page);
+  await page.getByRole('button', { name: 'S-101' }).click();
+  expect(await pixels(page, c, RED)).toBe(0);
+  // The first viewport is on a layer that is off, so it shows nothing until the layer is turned on.
+  await page.locator('.check', { hasText: 'OFF' }).getByRole('checkbox').check();
+  expect(await pixels(page, c, RED)).toBeGreaterThan(20);
+  expect(await pixels(page, c, GREEN)).toBeGreaterThan(20);
+
+  // The left edge of the second viewport: 160 mm from the left and 70 mm up, on paper that fills 92% of the view.
+  const { width, height } = (await c.boundingBox())!;
+  const k = 0.92 * Math.min(width / 420, height / 297);
+  await c.click({ position: { x: width / 2 + (160 - 210) * k, y: height / 2 - (70 - 148.5) * k } });
+  await expect(details(page)).toContainText('ViewportLayer S-BOLT');
+  await expect(details(page)).toContainText('X 210.000, Y 70.000');
+  await expect(details(page)).toContainText('Scale 1:152.4, hides S-PILE');
+  // Full screen keeps the tabs.
+  await page.getByRole('button', { name: 'Full screen' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'S-102' }).click();
+  await expect(page.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'S-102' })).toHaveAttribute('aria-pressed', 'true');
+  // Each tab keeps its own layers.
+  await page.getByRole('button', { name: 'Model' }).click();
+  await expect(page.locator('.check', { hasText: 'OFF' }).getByRole('checkbox')).not.toBeChecked();
+});
+
 test('finds by ID, and steps through more than one', async ({ page }) => {
   await open(page, plan);
   const find = page.getByLabel('Find a pile, block or text');

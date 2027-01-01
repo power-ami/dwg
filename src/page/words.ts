@@ -1,5 +1,5 @@
 import { DWG_VERSIONS } from '../read/read';
-import type { Drawing, Entity, Skipped, Units } from '../format/types';
+import type { Drawing, Entity, Skipped, Units, Viewport } from '../format/types';
 import type { Box } from '../write/extents';
 
 /** The words and numbers on the page. */
@@ -36,13 +36,18 @@ const byType = (entities: Entity[]) => {
   return counts;
 };
 
+const viewports = (drawing: Drawing) =>
+  (drawing.layouts ?? []).reduce((sum, l) => sum + l.entities.filter((e: Entity | Viewport) => e.type === 'viewport').length, 0);
+
 /** Such as "24 blocks, 2 polylines and 4 texts". */
 export function summary(drawing: Drawing): string {
   const counts = byType(drawing.entities);
   const parts = [...new Set(Object.values(PLURALS).map(([one]) => one))]
     .filter((one) => counts.has(one))
     .map((one) => items(counts.get(one)!, one));
-  return parts.length ? list(parts) : 'An empty drawing';
+  const windows = viewports(drawing);
+  const text = parts.length ? list(parts) : 'An empty drawing';
+  return drawing.layouts ? `${text}, and ${items(drawing.layouts.length, 'sheet')}${windows ? ` with ${items(windows, 'viewport')}` : ''}` : text;
 }
 
 const MOST_BLOCKS = 10;
@@ -58,7 +63,10 @@ export function contents(drawing: Drawing): [string, string][] {
   const shapes = ['polyline', 'line', 'arc', 'circle', 'point'].reduce((sum, type) => sum + (types.get(type) ?? 0), 0);
   if (shapes) rows.push(['Polylines, lines, arcs, circles, points', count(shapes)]);
   if (types.has('text')) rows.push(['Texts', count(types.get('text')!)]);
-  return rows.length ? rows : [['Items', 'None']];
+  if (!rows.length) rows.push(['Items', 'None']);
+  const windows = viewports(drawing);
+  if (drawing.layouts) rows.push(['Sheets', `${count(drawing.layouts.length)}${windows ? `, with ${items(windows, 'viewport')}` : ''}`]);
+  return rows;
 }
 
 const SKIPPED: [RegExp, string, string][] = [
@@ -85,7 +93,7 @@ export const named = (type: string): [string, string] => {
 
 /** What was left out, in total and as sentences such as "4 dimensions and 1 hatch are not supported." */
 export function leftOut(drawing: Drawing): { total: number; text: string } {
-  const everything: Skipped[] = [...(drawing.skipped ?? []), ...(drawing.blocks ?? []).flatMap((b) => b.skipped ?? [])];
+  const everything: Skipped[] = [...(drawing.skipped ?? []), ...[...(drawing.blocks ?? []), ...(drawing.layouts ?? [])].flatMap((b) => b.skipped ?? [])];
   const reasons = new Map<string, Map<string, { n: number; many: string }>>();
   let total = 0;
   for (const { type, count: n, reason } of everything) {

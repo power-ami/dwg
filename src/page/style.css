@@ -115,6 +115,7 @@ button, input, select { font: inherit; color: inherit; }
 code { font-family: var(--mono); font-size: .92em; }
 
 /* Viewer */
+.viewer-shell { display: grid; gap: 12px; }
 .viewer { display: grid; gap: 12px; min-width: 0; font-size: 14px; line-height: 22px; }
 .viewer > * { min-width: 0; }
 .broad { width: min(1120px, 100vw - 2 * var(--gutter)); margin-inline: calc(50% - min(1120px, 100vw - 2 * var(--gutter)) / 2); }
@@ -166,7 +167,9 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (min-width: 900px) {
   .viewer { grid-template-columns: minmax(0, 1fr) 270px; }
   .bar, .foot { grid-column: 1 / -1; }
-  .full .viewer { grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .full > div { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; }
+  .full > div:has(> .tools) { grid-template-rows: auto minmax(0, 1fr); }
+  .full .viewer { grid-template-rows: auto minmax(0, 1fr) auto; }
   .full canvas { height: 100%; max-height: none; aspect-ratio: auto; }
   .full .list { max-height: calc(100dvh - 260px); }
 }
