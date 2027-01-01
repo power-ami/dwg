@@ -1,11 +1,7 @@
-# The powerami-dwg JSON format, version 1.0
+# JSON format, version 1.0
 
-One format is used in both directions: a file read from a DWG can be written back to a DWG. Any program
-may read or write it. Files made with the page are your own.
-
-This page describes the format. [powerami-dwg-1.0.schema.json](powerami-dwg-1.0.schema.json) is the same
-thing as a JSON Schema, and [example-drainage-plan.json](example-drainage-plan.json) is a complete made-up
-example.
+How to write a file that becomes a DWG, and how to read one that came from a DWG. Every PowerAMI app uses this
+one format.
 
 ## Smallest valid file
 
@@ -123,10 +119,10 @@ error.
 }
 ```
 
-- A layer needs `name` and `color`. A layer that is used but not listed is made with color 7. Names that
+- A layer needs `name` and `color`. `lineType`, `lineWeight`, `visible` and `plot` are optional. A layer that is used but not listed is made with color 7. Names that
   differ only in capitals are the same name.
 - **Color** is an AutoCAD color number from 1 to 255. An item's color can also be `"byLayer"` or `"byBlock"`.
-- **Line type:** a positive number in `pattern` is a dash, a negative number is a gap, and 0 is a dot, in
+- **Line type:** each needs `name` and `pattern`, and can have a `description`. A positive number in `pattern` is a dash, a negative number is a gap, and 0 is a dot, in
   drawing units. `Continuous` is always there and is not listed. An item can also use `"byBlock"`.
 - **Text in a line type:** each entry of `texts` needs `at`, `text`, `style`, `height` and `offset`, and can
   have `rotation`. `at` says which entry of `pattern` is the gap that holds the text, counting from 0.
@@ -225,3 +221,12 @@ such as a state plane zone, are not kept.
   once.
 - The page accepts any 1.x file and ignores fields it does not know. A change that breaks old files becomes
   version 2.0.
+- Ask for a new field in this repo rather than adding your own, because unknown fields are lost.
+
+## Using the format
+
+- [powerami-dwg-1.0.schema.json](powerami-dwg-1.0.schema.json) describes the format as a JSON Schema, and
+  [example-drainage-plan.json](example-drainage-plan.json) is a complete made-up example.
+- PowerAMI apps name their layers by the [PowerAMI CAD standard](cad-standard.md). Any layer name is accepted.
+- Any program may read or write this format. JSON files you make with the page are yours. The page's own code is
+  under the GNU GPL, version 3.

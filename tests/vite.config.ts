@@ -9,6 +9,6 @@ export default defineConfig({
   base: './',
   publicDir: here('./.files'),
   worker: { format: 'es' },
-  build: { outDir: here('../dist/test-page'), emptyOutDir: true, assetsInlineLimit: 0 },
+  build: { outDir: here('../dist-test'), emptyOutDir: true, assetsInlineLimit: 0 },
   preview: { port: 4173, strictPort: true },
 });

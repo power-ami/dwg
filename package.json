@@ -18,7 +18,8 @@
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "npm run samples && vitest run tests/unit --testTimeout 90000",
     "test:browser": "npm run samples && npm run build && npm run build:test && playwright test",
-    "test:acadsharp": "vitest run tests/acadsharp"
+    "test:acadsharp": "vitest run tests/acadsharp",
+    "cad-standard": "node scripts/cad-standard-pdf.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/geist-mono": "^6.0.2",

@@ -127,3 +127,23 @@ code { font-family: var(--mono); font-size: .92em; }
   .footer { grid-template-columns: 1fr; }
   .footer ul { grid-template-columns: 1fr 1fr; }
 }
+
+/* JSON format and CAD standard */
+.small { font-size: 14px; }
+.contents { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
+.contents a { padding: 4px 0; text-underline-offset: 3px; }
+.text { gap: 16px; }
+.text h2 { scroll-margin-top: 24px; }
+.text h3 { margin-top: 8px; font-size: 16px; line-height: 24px; }
+.text ul, .text ol { display: grid; gap: 8px; margin: 0; padding-left: 1.2em; }
+.text li, .text p { min-width: 0; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+pre { max-width: 100%; margin: 0; padding: 16px; border-radius: 8px; background: var(--soft); overflow-x: auto; font: 13px/1.55 var(--mono); }
+.grid { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 14px; line-height: 22px; }
+.grid.wide { min-width: 640px; }
+.grid th, .grid td { padding: 10px 16px 10px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; }
+.grid thead th { border-top: 0; color: var(--muted); font-weight: 500; }
+.grid th code { white-space: nowrap; }
+.swatch { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.swatch svg { flex: none; width: 14px; height: 14px; border: 1px solid var(--line-strong); border-radius: 3px; }
+.input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 14px; }
