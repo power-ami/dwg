@@ -1,0 +1,32 @@
+# Once a month, opens an issue when LibreDWG has a newer release than the one last reviewed.
+name: LibreDWG update check
+
+on:
+  schedule:
+    - cron: '17 15 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source libredwg/versions.env
+          # Releases look like 0.15 or 0.15.1. Nightly builds have a longer last number.
+          newest=$(git ls-remote --tags --refs "$LIBREDWG_REPO" | sed 's|.*refs/tags/||' |
+            grep -E '^[0-9]+\.[0-9]+(\.[0-9]{1,2})?$' | sort -V | tail -1)
+          echo "Newest release: $newest. Last reviewed: $LIBREDWG_LATEST_RELEASE."
+          test -n "$newest"
+          [ "$newest" = "$LIBREDWG_LATEST_RELEASE" ] && exit 0
+          title="LibreDWG $newest is out"
+          open=$(gh issue list --state all --limit 200 --json title --jq '.[].title' | grep -Fxc "$title" || true)
+          [ "$open" != 0 ] && exit 0
+          gh issue create --title "$title" --body "Read its release notes for security fixes in reading DWG or DXF, and take those at once. To update, follow \"Updating LibreDWG\" in libredwg/README.md. This repo uses commit $LIBREDWG_COMMIT."

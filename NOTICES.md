@@ -1,0 +1,14 @@
+# Notices
+
+Everything in this repo is under the GNU General Public License, version 3 (see `LICENSE`), and comes
+with no warranty. The browser build in `libredwg/dist` also contains:
+
+| Part | License | Source |
+| --- | --- | --- |
+| LibreDWG | GPL-3.0-or-later | <https://github.com/LibreDWG/libredwg> |
+| jsmn | MIT, © 2010 Serge A. Zaitsev | <https://github.com/zserge/jsmn> |
+| zlib | zlib license, © 1995-2026 Jean-loup Gailly and Mark Adler | <https://github.com/madler/zlib> |
+| Emscripten runtime | MIT or University of Illinois/NCSA, © the Emscripten authors | <https://github.com/emscripten-core/emscripten> |
+| musl libc, in the Emscripten runtime | MIT, © 2005-2020 Rich Felker, et al. | <https://musl.libc.org> |
+
+The exact versions are in `libredwg/versions.env`. Each release attaches the exact LibreDWG source.

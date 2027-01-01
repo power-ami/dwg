@@ -1,0 +1,54 @@
+# Rebuilds LibreDWG from its pinned source and fails if the result is not the copy in the repo.
+name: LibreDWG build
+
+on:
+  pull_request:
+    paths: ['libredwg/**', '.github/workflows/libredwg.yml']
+  push:
+    branches: [main]
+    paths: ['libredwg/**', '.github/workflows/libredwg.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libredwg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the compiler
+        run: |
+          source libredwg/versions.env
+          sudo apt-get update -q && sudo apt-get install -qy autoconf automake libtool
+          git clone -q --depth 1 --branch "$EMSCRIPTEN_VERSION" https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSCRIPTEN_VERSION"
+      - name: Build
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          LIBREDWG_BUILD_DIR="$RUNNER_TEMP/build" libredwg/build.sh "$RUNNER_TEMP/dist"
+      # Kept also when the comparison fails, so a new build can be taken from here.
+      - uses: actions/upload-artifact@v7
+        with: { name: libredwg-dist, path: '${{ runner.temp }}/dist', retention-days: 14 }
+      - name: The same source gives the same files
+        run: cd libredwg/dist && diff "$RUNNER_TEMP/dist/SHA256SUMS" SHA256SUMS && sha256sum --check SHA256SUMS
+
+  source-archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: libredwg/source-archive.sh "$RUNNER_TEMP/source.tar.gz"
+      - name: The archive holds the pinned source and our build files
+        run: |
+          tar -tzf "$RUNNER_TEMP/source.tar.gz" > list.txt
+          for file in libredwg/src/decode.c libredwg/COPYING libredwg/jsmn/jsmn.h zlib/zlib.tar.gz \
+            build/build.sh build/wrapper.c build/versions.env LICENSE; do
+            grep -q "^[^/]*/$file$" list.txt || { echo "Missing: $file"; exit 1; }
+          done
