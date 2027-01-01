@@ -137,6 +137,21 @@ test('cancels, and converts the next file', async ({ page }) => {
   await expect(page.getByText('The item matches the JSON')).toBeVisible({ timeout: 60_000 });
 });
 
+test('a file that cannot be used still replaces the one before', async ({ page }) => {
+  await open(page, json(drawing({ entities: Array.from({ length: 100_000 }, () => line) })));
+  await expect(title(page)).toHaveText('Converting plan.json');
+  const empty = () => {
+    const data = new DataTransfer();
+    data.items.add(new File([], 'empty.json'));
+    document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+  };
+  await page.evaluate(empty);
+  await expect(page.getByText('empty.json is empty')).toBeVisible();
+  // Longer than the first file needs.
+  await page.waitForTimeout(8000);
+  await expect(page.getByText('empty.json is empty')).toBeVisible();
+});
+
 test('a dropped file picks its own direction', async ({ page }) => {
   await page.evaluate((text) => {
     const data = new DataTransfer();

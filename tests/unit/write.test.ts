@@ -90,6 +90,17 @@ describe('names', () => {
   });
 });
 
+it('leaves out fields of a later version, and still matches', async () => {
+  const d = DRAWINGS['a plan with sheets']!();
+  // A new field on every object in the file.
+  const grow = (value: unknown): unknown =>
+    Array.isArray(value) ? value.map(grow)
+      : value && typeof value === 'object' ? { ...Object.fromEntries(Object.entries(value).map(([k, v]) => [k, grow(v)])), glow: 'later' }
+      : value;
+  expect(writeDrawing(await startEngine(), { ...(grow(d) as Drawing), version: '1.7' }).differences).toEqual([]);
+  expect(writeDrawing(await startEngine(), { ...(grow(DRAWINGS['every field of the format']!()) as Drawing), version: '1.7' }).differences).toEqual([]);
+});
+
 describe('files that do not match', () => {
   it('gives no DWG for wrong JSON, and says where it is wrong', async () => {
     const engine = await startEngine();

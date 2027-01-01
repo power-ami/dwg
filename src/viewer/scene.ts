@@ -31,6 +31,8 @@ export interface Part extends Look {
   m: Matrix | null;
   typeScale: number;
   width: number;
+  /** The layers of the blocks inside the item that hold this part. It shows only when these show too. */
+  under?: number[];
   /** The style from the last item that used this part. */
   known: number;
   style: Style | null;
@@ -161,7 +163,10 @@ export class Scene {
       this.addLayer({ name: l.name, color: l.color, lineType: l.lineType ?? 'Continuous', lineWeight: l.lineWeight ?? 'default', on: l.visible !== false, count: 0, empty: true });
 
     // Every scene of a drawing has the same layers in the same order.
-    for (const list of [drawing, ...(drawing.blocks ?? []), ...(drawing.layouts ?? [])]) for (const e of list.entities) this.layer(e.layer);
+    for (const list of [drawing, ...(drawing.blocks ?? []), ...(drawing.layouts ?? [])]) for (const e of list.entities) {
+      this.layer(e.layer);
+      if (e.type === 'viewport') e.hiddenLayers?.forEach((name) => this.layer(name));
+    }
 
     const first = !contents.paper && contents.entities.find((e) => e.visible !== false);
     if (first) this.origin = this.start(first);
@@ -242,9 +247,11 @@ export class Scene {
       color: from(part.color, outer.color), type: from(part.type, outer.type), weight: from(part.weight, outer.weight),
     };
   }
-  /** The number of the layer that decides if a part shows. */
-  shownOn(part: Part, item: Item): number {
-    return part.layer === this.layerNumbers.get('0') ? item.layer : part.layer;
+  /** Whether a part shows, with the layers that are `on`. */
+  shows(part: Part, item: Item, on: boolean[]): boolean {
+    const zero = this.layerNumbers.get('0');
+    const isOn = (layer: number) => on[layer === zero ? item.layer : layer]!;
+    return isOn(part.layer) && (!part.under || part.under.every(isOn));
   }
   style(part: Part, item: Item): Style {
     if (part.known === item.look) return part.style!;
@@ -320,7 +327,9 @@ export class Scene {
     const look = this.look(e);
     const path = (points: number[], width = 0) => {
       const p = Float64Array.from(points);
-      return [this.part(e, look, { path: p, box: pathBox(p), width })];
+      const [left, bottom, right, top] = pathBox(p);
+      const half = width / 2;
+      return [this.part(e, look, { path: p, box: [left - half, bottom - half, right + half, top + half], width })];
     };
     switch (e.type) {
       case 'line': return path([e.start[0] - ox, e.start[1] - oy, 0, e.end[0] - ox, e.end[1] - oy, 0]);
@@ -350,8 +359,11 @@ export class Scene {
       case 'text': case 'mtext': return [this.part(e, look, { ...this.words(e), m: placed(e.position[0] - ox, e.position[1] - oy, e.rotation) })];
       case 'insert': {
         const m = this.place(e, ox, oy);
+        const zero = this.layerNumbers.get('0');
         const inner = this.block(e.block).parts.map((p) =>
-          this.part(e, this.inside(p, look), { path: p.path, words: p.words, box: p.box, m: p.m ? mul(m, p.m) : m, typeScale: p.typeScale, width: p.width }));
+          this.part(e, this.inside(p, look), { path: p.path, words: p.words, box: p.box, m: p.m ? mul(m, p.m) : m, typeScale: p.typeScale, width: p.width,
+            under: [...new Set([look.layer, ...(p.under ?? []).map((layer) => (layer === zero ? look.layer : layer))])],
+          }));
         return [...inner, ...this.attributeParts(e.attributes, look, ox, oy)];
       }
     }

@@ -219,7 +219,7 @@ export class View {
       if (!simplified && ++n % 64 === 0 && performance.now() > end) simplified = true;
       const [w, h] = [(box[2] - box[0]) * size, (box[3] - box[1]) * size];
       if (Math.max(w, h) < DOT || (block && simplified)) {
-        const part = item.shape.parts.find((p) => on[scene.shownOn(p, item)]);
+        const part = item.shape.parts.find((p) => scene.shows(p, item, on));
         if (block ? !part && item.shape.parts.length : !part?.path) continue;
         const [x, y] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
         const css = part ? scene.style(part, item).css : screenColor(7);
@@ -230,6 +230,8 @@ export class View {
       if (item.attributes) this.shape(scene, item, item.attributes, to, on);
     }
     this.finish();
+    // A point changes the fill color without the pen.
+    this.css = '';
     for (const [x, y, side, css] of dots) {
       if (css !== this.css) g.fillStyle = this.css = css;
       g.fillRect(x - side / 2, y - side / 2, side, side);
@@ -239,7 +241,7 @@ export class View {
   }
   private shape(scene: Scene, item: Item, { parts }: Shape, to: Matrix, on: boolean[]) {
     for (const part of parts) {
-      if (!on[scene.shownOn(part, item)]) continue;
+      if (!scene.shows(part, item, on)) continue;
       const m = part.m ? mul(to, part.m) : to;
       if (part.words) this.words(scene, item, part, m);
       else this.path(scene, item, part, m);
@@ -391,7 +393,7 @@ export class View {
   private gap(scene: Scene, item: Item, shape: Shape, to: Matrix, x: number, y: number, reach: number, on: boolean[]) {
     let least = Infinity;
     for (const part of shape.parts) {
-      if (!on[scene.shownOn(part, item)]) continue;
+      if (!scene.shows(part, item, on)) continue;
       const m = part.m ? mul(to, part.m) : to;
       if (part.words) {
         const [a, b, c, d, e, f] = inverse(m);

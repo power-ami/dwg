@@ -166,14 +166,32 @@ describe('from LibreDWG JSON', () => {
   });
   it('reads hidden and constant attributes', () => {
     const { blocks, entities } = raw([
-      block('B', 10, [20, 21]),
+      block('B', 10, [20, 21, 22]),
       { entity: 'ATTDEF', entmode: 0, handle: [0, 1, 20], layer: ref(2), tag: 'ID', height: 1, ins_pt: [0, 0], flags: 1 },
       { entity: 'ATTDEF', entmode: 0, handle: [0, 1, 21], layer: ref(2), tag: 'MAKER', default_value: 'Made up', height: 1, ins_pt: [0, 2], flags: 2 },
+      { entity: 'ATTDEF', entmode: 0, handle: [0, 1, 22], layer: ref(2), tag: 'CODE', default_value: 'Hidden', height: 1, ins_pt: [0, 4], flags: 3 },
       item('INSERT', { block_header: ref(10), ins_pt: [0, 0, 0], attribs: [ref(30)] }),
       { entity: 'ATTRIB', entmode: 0, handle: [0, 1, 30], layer: ref(2), tag: 'ID', text_value: 'P-1', height: 1, ins_pt: [0, 0], flags: 1 },
     ]);
-    expect(blocks![0]).toMatchObject({ attributes: [{ tag: 'ID', visible: false }], entities: [{ type: 'text', text: 'Made up' }] });
+    expect(blocks![0]).toMatchObject({ attributes: [{ tag: 'ID', visible: false }], entities: [{ type: 'text', text: 'Made up' }, { type: 'text', text: 'Hidden', visible: false }] });
+    expect(blocks![0]!.entities[0]).not.toHaveProperty('visible');
     expect(entities[0]).toMatchObject({ attributes: [{ tag: 'ID', value: 'P-1', visible: false }] });
+  });
+  it('places centered and right-aligned text by its start, and works that out when it is missing', () => {
+    const text = (extra: RawObject) => item('TEXT', { text_value: 'PILE', height: 10, alignment_pt: [100, 200], ...extra });
+    const at = (extra: RawObject) => {
+      const { entities, warnings } = raw([text(extra)]);
+      return [...(entities[0] as { position: number[] }).position.map((v) => Math.round(v * 10) / 10), warnings!.length];
+    };
+    // A start that fits is exact, so it stays.
+    expect(at({ ins_pt: [86, 195], horiz_alignment: 1, vert_alignment: 2 })).toEqual([86, 195, 0, 0]);
+    expect(at({ ins_pt: [70, 200], horiz_alignment: 2 })).toEqual([70, 200, 0, 0]);
+    expect(at({ ins_pt: [5, 6], horiz_alignment: 5 })).toEqual([5, 6, 0, 0]);
+    expect(at({ ins_pt: [0, 0] })).toEqual([0, 0, 0, 0]);
+    // 4 letters of height 10 are about 32 long.
+    expect(at({ ins_pt: [0, 0], horiz_alignment: 1, vert_alignment: 2 })).toEqual([84, 195, 0, 1]);
+    expect(at({ ins_pt: [0, 0], horiz_alignment: 4 })).toEqual([84, 195, 0, 1]);
+    expect(at({ ins_pt: [0, 0], horiz_alignment: 2, vert_alignment: 3, rotation: Math.PI / 2 })).toEqual([110, 168, 0, 1]);
   });
   it.each([[1, 'in'], [2, 'ft'], [4, 'mm'], [5, 'cm'], [6, 'm'], [21, 'us-ft'], [0, 'unitless']])('reads units %i as %s', (INSUNITS, units) =>
     expect(raw([], { INSUNITS })).toMatchObject({ units, warnings: [] }));

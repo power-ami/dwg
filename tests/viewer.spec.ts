@@ -76,6 +76,26 @@ const PINK: [number, number, number] = [238, 107, 238];
 const ORANGE: [number, number, number] = [255, 162, 63];
 const LIME: [number, number, number] = [215, 243, 107];
 
+test('small items keep their own color after a point in another color', async ({ page }) => {
+  const blue: [number, number, number] = [122, 146, 255];
+  const small = (layer: string) => Array.from({ length: 30 }, (_, n): Entity => ({ type: 'circle', layer, center: [E + n, N + 5, 0], radius: 0.001 }));
+  const marked = (entities: Entity[]): Drawing => ({
+    ...plan,
+    blocks: [{ name: 'MARK', basePoint: [0, 0, 0], entities: [
+      { type: 'line', layer: 'S-PILE', start: [0, 0, 0], end: [30, 0, 0] },
+      { type: 'point', layer: 'S-PILE', color: 5, position: [15, -5, 0] },
+    ] }],
+    entities: [...entities, { type: 'insert', layer: 'S-PILE', block: 'MARK', position: [E, N, 0] }],
+  });
+  await open(page, marked(small('G-NOTE')));
+  const point = await pixels(page, canvas(page), blue);
+  expect(point).toBeGreaterThan(0);
+  const red = await pixels(page, canvas(page), RED);
+  await open(page, marked(small('S-PILE')));
+  expect(await pixels(page, canvas(page), blue)).toBe(point);
+  expect(await pixels(page, canvas(page), RED)).toBeGreaterThan(red + 25);
+});
+
 test('draws the drawing, and shows what is clicked', async ({ page }) => {
   await open(page, plan);
   const c = canvas(page);
