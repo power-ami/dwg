@@ -54,6 +54,7 @@ const wrongTogether: [string, object, string][] = [
   ['a missing text style', { entities: [{ type: 'text', layer: 'A', position: [0, 0, 0], height: 1, text: 'a', style: 'S' }] }, 'entities[0].style'],
   ['two layers that differ in capitals', { layers: [{ name: 'A', color: 1 }, { name: 'a', color: 2 }] }, 'layers[1].name'],
   ['a block inside itself', { blocks: ['B', 'C'].map((name, i) => ({ name, basePoint: [0, 0, 0], entities: [{ type: 'insert', layer: 'A', block: ['C', 'B'][i], position: [0, 0, 0] }] })) }, 'blocks'],
+  ['text on two lines', { entities: [{ type: 'text', layer: 'A', position: [0, 0, 0], height: 1, text: 'a\nb' }] }, 'entities[0].text'],
   ['a text past the pattern', { textStyles: [{ name: 'S', font: 'a.ttf' }], lineTypes: [{ name: 'L', pattern: [1, -1], texts: [{ at: 2, text: 'X', style: 'S', height: 1, offset: [0, 0] }] }] }, 'lineTypes[0].texts[0].at'],
 ];
 

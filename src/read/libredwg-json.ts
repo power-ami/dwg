@@ -7,6 +7,8 @@ export interface RawData { code?: number; value?: unknown; handle?: Handle }
 export interface RawDash {
   length: number;
   shape_flag?: number;
+  /** For text: where it starts in `strings_area`. */
+  complex_shapecode?: number;
   text?: string;
   style?: Handle;
   scale?: number;

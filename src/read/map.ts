@@ -390,7 +390,7 @@ export function mapDrawing(raw: RawDrawing): Drawing {
         const kind = dash.shape_flag ?? 0;
         if (kind & 4) note('A line type with symbols was read without them');
         if (!(kind & 2)) return [];
-        const text = unescape(dash.text ?? strings.shift());
+        const text = unescape(strings(dash.complex_shapecode) ?? dash.text);
         const style = unescape(get(dash.style)?.name) || 'Standard';
         if (!text || !(dash.scale! > 0)) return [];
         const offset: Point2 = [dash.x_offset ?? 0, dash.y_offset ?? 0];
@@ -436,10 +436,14 @@ export function mapDrawing(raw: RawDrawing): Drawing {
 }
 
 /** The texts of a line type, in order. They sit end to end, as one byte per letter, or two since 2007. */
-function stringsOf(hex: string | undefined): string[] {
-  if (!hex) return [];
+function stringsOf(hex: string | undefined): (start?: number) => string | undefined {
+  if (!hex) return () => undefined;
   const bytes = new Uint8Array((hex.match(/../g) ?? []).map((pair) => parseInt(pair, 16)));
-  return new TextDecoder(bytes.length >= 512 ? 'utf-16le' : 'windows-1252').decode(bytes).split('\0').filter(Boolean);
+  const wide = bytes.length >= 512;
+  const all = new TextDecoder(wide ? 'utf-16le' : 'windows-1252').decode(bytes);
+  const order = all.split('\0').filter(Boolean);
+  // LibreDWG reads the texts in order, but a drawing can point to one text twice.
+  return (start) => (start === undefined ? order.shift() : all.slice(start).split('\0')[0] || undefined);
 }
 
 /** TrueType styles can name only the font family, in extra data for AutoCAD. */

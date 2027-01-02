@@ -12,3 +12,7 @@ with no warranty. The browser build in `libredwg/dist` also contains:
 | musl libc, in the Emscripten runtime | MIT, © 2005-2020 Rich Felker, et al. | <https://musl.libc.org> |
 
 The exact versions are in `libredwg/versions.env`. Each release attaches the exact LibreDWG source.
+
+The empty drawing in `src/write/template.dxf` was made with [ezdxf](https://github.com/mozman/ezdxf) (MIT,
+© Manfred Moitzi) and then edited. The tests use [ACadSharp](https://github.com/DomCR/ACadSharp) (MIT), which is not part of
+the page.
