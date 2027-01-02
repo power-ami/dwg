@@ -17,6 +17,8 @@ export interface WriteResult {
   dxf: Uint8Array<ArrayBuffer>;
   /** Null when no DWG could be made, or when it did not hold the same drawing as the JSON. */
   dwg: Uint8Array<ArrayBuffer> | null;
+  /** The DWG, read back. */
+  drawing: Drawing | null;
   /** What was changed to fit in a DWG. */
   notes: string[];
   /** Why there is no DWG. */
@@ -29,7 +31,7 @@ export function writeDrawing(engine: Engine, input: unknown): WriteResult {
   if (problems.length) throw new FormatError(problems);
   const expected = prepare(input as Drawing);
   const dxf = toDxf(expected);
-  const failed = (...differences: string[]): WriteResult => ({ dxf, dwg: null, notes: expected.notes, differences });
+  const failed = (...differences: string[]): WriteResult => ({ dxf, dwg: null, drawing: null, notes: expected.notes, differences });
 
   const { code, output: dwg } = engine.writeDwg(expected.lineTypes.some((t) => t.texts.length > 1) ? toDxf(expected, true) : dxf);
   if (code >= FAILED || !dwg) return failed(`LibreDWG made no DWG (${code})`);
@@ -40,5 +42,5 @@ export function writeDrawing(engine: Engine, input: unknown): WriteResult {
     return failed(String(error));
   }
   const differences = compareDrawings(expected, prepare(actual));
-  return differences.length ? failed(...differences) : { dxf, dwg, notes: expected.notes, differences };
+  return differences.length ? failed(...differences) : { dxf, dwg, drawing: actual, notes: expected.notes, differences };
 }

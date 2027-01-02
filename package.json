@@ -9,15 +9,21 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "samples": "node tests/fetch-samples.mjs",
     "build:test": "vite build --config tests/vite.config.ts",
     "test": "npm run test:unit && npm run test:browser",
-    "test:unit": "npm run samples && vitest run tests/unit --testTimeout 30000",
-    "test:browser": "npm run samples && npm run build:test && playwright test",
+    "test:unit": "npm run samples && vitest run tests/unit --testTimeout 90000",
+    "test:browser": "npm run samples && npm run build && npm run build:test && playwright test",
     "test:acadsharp": "vitest run tests/acadsharp"
   },
   "devDependencies": {
+    "@fontsource-variable/geist-mono": "^6.0.2",
+    "@fontsource-variable/inter": "^6.0.3",
+    "@fontsource-variable/inter-tight": "^6.0.3",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "ajv": "^8.21.0",

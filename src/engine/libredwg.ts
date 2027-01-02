@@ -35,12 +35,21 @@ export class Engine {
     private readonly messages: string[],
   ) {}
 
-  static async start(wasmBinary: Uint8Array): Promise<Engine> {
+  static async start(wasm: Uint8Array | WebAssembly.Module): Promise<Engine> {
     const messages: string[] = [];
     const keep = (line: string) => {
       if (messages.length < MAX_MESSAGES) messages.push(line);
     };
-    return new Engine(await createModule({ wasmBinary, print: keep, printErr: keep }), messages);
+    const source =
+      wasm instanceof WebAssembly.Module
+        ? {
+            // Compiled once by the page, so that each worker starts at once.
+            instantiateWasm(imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) {
+              void WebAssembly.instantiate(wasm, imports).then((instance) => done(instance, wasm));
+            },
+          }
+        : { wasmBinary: wasm };
+    return new Engine(await createModule({ ...source, print: keep, printErr: keep }), messages);
   }
 
   /** DWG to LibreDWG's own JSON. */

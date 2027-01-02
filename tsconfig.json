@@ -8,7 +8,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["functions", "src", "tests", "playwright.config.ts", "libredwg/dist/*.d.mts"]
+  "include": ["vite.config.ts", "functions", "src", "tests", "playwright.config.ts", "libredwg/dist/*.d.mts"]
 }
