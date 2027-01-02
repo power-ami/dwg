@@ -2,7 +2,7 @@
  "format": "powerami-dwg",
  "version": "1.0",
  "units": "ft",
- "lineTypeScale": 1,
+ "lineTypeScale": 100,
  "lineTypes": [
   {
    "name": "DASHED",

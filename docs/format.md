@@ -26,7 +26,7 @@ A file needs four things: `format`, `version`, `units` and `entities`. This one 
 | `entities` | Yes | The items in the drawing |
 | `layers` | No | Name, color, line type, thickness, and whether each one is visible and prints |
 | `lineTypes` | No | Dash patterns, with optional text in the gaps |
-| `lineTypeScale` | No | One number that stretches every dash pattern. 1 when missing |
+| `lineTypeScale` | No | One number that stretches every dash pattern. 1 when missing. Use 1 with sheets. Without sheets, use the scale of the drawing: in feet, the feet in one printed inch (100 for 1 in = 100 ft); in metres, the scale divided by 1000 (0.5 for 1:500) |
 | `textStyles` | No | Font, width and slant |
 | `blocks` | No | Block definitions |
 | `layouts` | No | Sheets in paper space |
