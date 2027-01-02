@@ -46,6 +46,30 @@ function lowerItem(e: Full<Entity>, by: number): Full<Entity> {
   }
 }
 
+const COMMON = ['type', 'layer', 'color', 'lineType', 'lineWeight', 'lineTypeScale', 'visible'];
+const TEXT = ['position', 'height', 'rotation', 'style', 'widthFactor', 'oblique'];
+const ATTRIBUTE = ['tag', 'value', 'visible', ...TEXT];
+/** The fields that a DWG can hold. A later 1.x file may have more, which are left out. */
+const FIELDS: Record<(Entity | Viewport)['type'], string[]> = {
+  line: [...COMMON, 'start', 'end'],
+  polyline: [...COMMON, 'points', 'closed', 'elevation', 'width'],
+  circle: [...COMMON, 'center', 'radius'],
+  arc: [...COMMON, 'center', 'radius', 'startAngle', 'endAngle'],
+  point: [...COMMON, 'position'],
+  text: [...COMMON, ...TEXT, 'text'],
+  mtext: [...COMMON, 'position', 'attachment', 'height', 'width', 'rotation', 'text', 'style'],
+  insert: [...COMMON, 'block', 'position', 'scale', 'rotation', 'attributes'],
+  viewport: [...COMMON, 'center', 'width', 'height', 'viewCenter', 'viewHeight', 'twist', 'hiddenLayers', 'locked'],
+};
+function pick<T extends object>(item: T, fields: string[]): T {
+  const result: Record<string, unknown> = {};
+  for (const field of fields) {
+    const value = (item as Record<string, unknown>)[field];
+    if (value !== undefined) result[field] = value;
+  }
+  return result as T;
+}
+
 const LOOK = { rotation: 0, style: 'Standard', widthFactor: 1, oblique: 0 };
 const BASE = { color: 'byLayer', lineType: 'byLayer', lineWeight: 'byLayer', lineTypeScale: 1, visible: true } as const;
 
@@ -103,11 +127,10 @@ export function prepare(drawing: Drawing): Prepared {
   onLayer('Defpoints');
 
   const definition = <T extends AttributeDefinition>(a: T) =>
-    ({ ...LOOK, visible: true, ...a, style: style(a.style ?? 'Standard') });
+    ({ ...LOOK, visible: true, ...pick(a, ATTRIBUTE), style: style(a.style ?? 'Standard') });
   const entity = <T extends Entity | Viewport>(item: T): Full<T> => full(item) as Full<T>;
   const full = (item: Entity | Viewport): Full<Entity | Viewport> => {
-    const { id: _, ...rest } = item;
-    const base = { ...BASE, ...rest, layer: onLayer(item.layer), lineType: lineType(item.lineType ?? 'byLayer') };
+    const base = { ...BASE, ...pick(item, FIELDS[item.type]), layer: onLayer(item.layer), lineType: lineType(item.lineType ?? 'byLayer') };
     switch (item.type) {
       case 'polyline':
         return { closed: false, elevation: 0, width: 0, ...base, points: item.points.map(([x, y, bulge]) => [x, y, bulge ?? 0]) } as Full<Entity>;
@@ -136,10 +159,10 @@ export function prepare(drawing: Drawing): Prepared {
     description: letters(t.description ?? ''),
     pattern: t.pattern,
     texts: (t.texts ?? [])
-      .map((x) => ({ rotation: 0, ...x, style: style(x.style), text: letters(x.text) }))
+      .map((x) => ({ at: x.at, height: x.height, offset: x.offset, rotation: x.rotation ?? 0, style: style(x.style), text: letters(x.text) }))
       .sort((a, b) => a.at - b.at),
   }));
-  const textStyles = (drawing.textStyles ?? []).map((s) => ({ widthFactor: 1, oblique: 0, ...s, name: style(s.name) }));
+  const textStyles = (drawing.textStyles ?? []).map((s) => ({ name: style(s.name), font: s.font, widthFactor: s.widthFactor ?? 1, oblique: s.oblique ?? 0 }));
   if (!textStyles.some((s) => s.name === 'Standard'))
     textStyles.unshift({ name: 'Standard', font: 'txt', widthFactor: 1, oblique: 0 });
   const blocks = (drawing.blocks ?? []).map(({ name, basePoint: [x, y, z], attributes = [], entities: inside }) => ({

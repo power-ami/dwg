@@ -131,14 +131,37 @@ export function mapDrawing(raw: RawDrawing): Drawing {
     return result;
   };
 
+  /** A guess, because the real length depends on the font. */
+  const textLength = (o: RawObject, text: string) => text.length * (o.height ?? 0) * (o.width_factor || 1) * 0.8;
+  /**
+   * The left end of a text's baseline. AutoCAD keeps it in the file also for text that is centered or set to the
+   * right of a point. Some other programs leave it at 0, so if it is not where it should be, work it out.
+   */
+  const textStart = (o: RawObject, text: string): number[] => {
+    const [x = 0, y = 0] = o.ins_pt ?? [];
+    const across = o.horiz_alignment ?? 0;
+    const up = o.vert_alignment ?? 0;
+    // 3 and 5 are stretched between two points, and the first of them is the start.
+    if (!o.alignment_pt || (!across && !up) || across === 3 || across === 5) return [x, y];
+    const [toX = 0, toY = 0] = o.alignment_pt;
+    const height = o.height ?? 0;
+    const length = textLength(o, text);
+    const back = across === 2 ? length : across ? length / 2 : 0;
+    const down = across === 4 || up === 2 ? height / 2 : up === 3 ? height : up === 1 ? height * 0.3 : 0;
+    const turn = o.rotation ?? 0;
+    const guess = [toX - Math.cos(turn) * back + Math.sin(turn) * down, toY - Math.sin(turn) * back - Math.cos(turn) * down] as const;
+    if (Math.hypot(guess[0] - x, guess[1] - y) <= back * 0.75 + height) return [x, y];
+    note('Some centered or right-aligned text had no usable starting point, so its position is approximate');
+    return [...guess];
+  };
   /** Where one line of text starts, and its turn. Mirrored text is kept readable over the same spot. */
   const textPlace = (o: RawObject, text: string): { position: Point3; rotation: number } => {
     const plane = planeOf(o);
-    const position = place(point3(o.ins_pt, o.elevation), plane);
     const turn = o.rotation ?? 0;
+    const position = place(point3(textStart(o, text), o.elevation), plane);
     if (plane === 'flat') return { position, rotation: degrees(turn) };
     note('Mirrored text was turned to read normally, so its position is approximate');
-    const length = text.length * (o.height ?? 0) * (o.width_factor || 1) * 0.8;
+    const length = textLength(o, text);
     return {
       position: [position[0] - Math.cos(turn) * length, position[1] + Math.sin(turn) * length, position[2]],
       rotation: degrees(-turn),
@@ -375,7 +398,7 @@ export function mapDrawing(raw: RawDrawing): Drawing {
           // A constant attribute always shows the same text, so it is text.
           if ((o.flags ?? 0) & 2) {
             const text = unescape(o.default_value);
-            entities.push({ type: 'text', ...common(o), ...look(o), ...textPlace(o, text), height: o.height!, text });
+            entities.push({ type: 'text', ...common(o), ...look(o), ...textPlace(o, text), height: o.height!, text, ...((o.flags ?? 0) & 1 ? { visible: false } : {}) });
           } else attributes.push(definition(o, unescape(o.tag)));
           continue;
         }

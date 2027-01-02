@@ -62,6 +62,10 @@ export interface RawObject {
   end_width?: number;
 
   ins_pt?: number[];
+  /** The point that text is centered on or ends at. Left out when it is the same as `ins_pt`. */
+  alignment_pt?: number[];
+  horiz_alignment?: number;
+  vert_alignment?: number;
   height?: number;
   rotation?: number;
   text_value?: string;

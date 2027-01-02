@@ -219,7 +219,7 @@ such as a state plane zone, are not kept.
 
 ## Limits and versions
 
-- A file can have up to 30 MB and 200,000 items. Each attribute counts as an item. A block's contents count
+- A file can have up to 60 MB and 200,000 items. Each attribute counts as an item. A block's contents count
   once.
 - The page accepts any 1.x file and ignores fields it does not know. A change that breaks old files becomes
   version 2.0.

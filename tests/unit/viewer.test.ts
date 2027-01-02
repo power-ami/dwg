@@ -64,7 +64,12 @@ describe('scene', () => {
     expect(scene.style(scene.items[1]!.shape.parts[1]!, scene.items[1]!).weight).toBe(0.5);
     expect(scene.style(scene.items[0]!.shape.parts[1]!, scene.items[0]!).weight).toBe(0.35);
     // Layer 0 inside a block shows with the block's layer, and B with its own.
-    expect(scene.items[0]!.shape.parts.map((p) => scene.layers[scene.shownOn(p, scene.items[0]!)]!.name)).toEqual(['A', 'A', 'B', 'B', 'A']);
+    const shown = (n: number, ...off: string[]) => scene.items[n]!.shape.parts.map((p) => scene.shows(p, scene.items[n]!, scene.layers.map((l) => !off.includes(l.name))));
+    expect(shown(0)).toEqual([true, true, true, true, true]);
+    expect(shown(0, 'B')).toEqual([true, true, false, false, true]);
+    expect(shown(0, 'A')).toEqual([false, false, true, true, false]);
+    // A block inside another is hidden with its own layer, whatever its contents are on.
+    expect(shown(1, 'C')).toEqual([false, false, false, false, false]);
     expect(scene.layers.map((l) => [l.name, l.count, l.empty])).toEqual([['0', 0, true], ['A', 3, false], ['B', 0, false], ['C', 0, false]]);
   });
 
@@ -81,6 +86,10 @@ describe('scene', () => {
     expect(scene.origin).toEqual([1000, 2000]);
   });
 
+  it('counts the width of a polyline in its size', () => {
+    const wide = { type: 'polyline', layer: '0', points: [[0, 0], [100, 0]], width: 20 } as Entity;
+    near(new Scene(drawing({ entities: [wide] })).items[0]!.box, [-10, -10, 110, 10]);
+  });
   it('refuses blocks that multiply without end, and a block that holds itself', () => {
     const copies = (block: string): Entity[] => Array.from({ length: 20 }, () => ({ type: 'insert', layer: '0', block, position: [0, 0, 0] }));
     const blocks: Block[] = [{ name: 'B0', basePoint: [0, 0, 0], entities: [line('0')] }];
@@ -131,6 +140,16 @@ describe('scene', () => {
     expect(scene.marks).toEqual([{ type: 'HATCH', reason: 'not supported', at: [3, 4] }]);
   });
 
+  it('shows a sheet whose window hides a layer that is not in the drawing', () => {
+    const window = { type: 'viewport', layer: '0', center: [5, 5, 0], width: 8, height: 8, viewCenter: [0, 0], viewHeight: 8, hiddenLayers: ['NOWHERE'] } as const;
+    const paper = { size: [10, 10], unit: 'in' } as const;
+    const plan = drawing({ entities: [line('A')], layouts: [{ name: 'S', paper, entities: [window] }] } as unknown as Partial<Drawing>);
+    const { entities } = plan.layouts![0]!;
+    const model = new Scene(plan);
+    const sheet = new Scene(plan, { paper: plan.layouts![0]!.paper, entities, model });
+    expect(sheet.layers.map((l) => l.name)).toEqual(model.layers.map((l) => l.name));
+    expect([...sheet.windows[0]!.hidden].map((n) => sheet.layers[n]!.name)).toEqual(['NOWHERE']);
+  });
   it('shows the drawing through the windows of a sheet, turned and at their scale', () => {
     const plan = DRAWINGS['a plan with sheets']!();
     const model = new Scene(plan);

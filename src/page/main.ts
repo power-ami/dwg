@@ -9,7 +9,7 @@ import { createViewer } from '../viewer/viewer';
 import { contents, count, items, leftOut, megabytes, range, summary, UNIT_NAMES, versionName } from './words';
 
 type To = Job['to'];
-const LIMITS: Record<To, number> = { json: 20 * 1024 * 1024, dwg: 30 * 1024 * 1024 };
+const LIMITS: Record<To, number> = { json: 20 * 1024 * 1024, dwg: 60 * 1024 * 1024 };
 const SOURCE: Record<To, string> = { json: 'DWG', dwg: 'JSON' };
 
 const view = document.querySelector<HTMLDivElement>('#view')!;
@@ -48,6 +48,9 @@ const baseName = (file: File) => file.name.replace(/\.(dwg|json)$/i, '') || 'dra
 
 async function open(file: File) {
   const to = direction();
+  // A new file always takes the place of the one before, also when the new one cannot be used.
+  working?.abort();
+  working = undefined;
   if (!file.size) return fail(to, file, { ok: false, kind: 'unreadable' });
   if (file.size > LIMITS[to])
     return show(
@@ -55,7 +58,6 @@ async function open(file: File) {
         note(`${file.name} is ${megabytes(file.size)}`, `The limit is ${megabytes(LIMITS[to])}. ${to === 'json' ? 'Remove what you do not need, or split the drawing, and try again.' : 'Split it into smaller files and try again.'}`, true),
         h('div', { className: 'row' }, another('Try another file', 'main-button'))),
     );
-  working?.abort();
   const job = (working = new AbortController());
   const busy = h('button', { type: 'button', className: 'button main-button', aria: { disabled: 'true' } }, h('span', { className: 'spinner' }), 'Converting');
   show(

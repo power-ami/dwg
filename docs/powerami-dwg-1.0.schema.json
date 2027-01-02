@@ -1036,5 +1036,5 @@
       }
     }
   },
-  "description": "The page also checks rules a schema cannot: 30 MB, and 200,000 items in all, counting every attribute and each block's contents once; names used must be listed; sheet names must be unique."
+  "description": "The page also checks rules a schema cannot: 60 MB, and 200,000 items in all, counting every attribute and each block's contents once; names used must be listed; sheet names must be unique."
 }

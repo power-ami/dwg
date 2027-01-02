@@ -13,3 +13,9 @@ the file that is asked for, never a drawing, and it stores nothing.
 - **Other addresses:** previews and `pages.dev` only point to dwg.powerami.org.
 
 Anyone can run their own copy of this page. The sign-in protects only ours.
+
+## Making a release
+
+1. Change the version in `package.json` with `npm version <version> --no-git-tag-version`, and merge it.
+2. Tag that commit on `main` with `v<version>` and push the tag. GitHub Actions makes the release and attaches the
+   exact LibreDWG source. The page's LibreDWG source link opens that release, so push the tag right away.
