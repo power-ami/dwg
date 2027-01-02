@@ -1,0 +1,99 @@
+version 2000
+layer "PILES-PASS"
+layer "PILES-FAIL"
+layer "PILE-LABELS"
+layer "BOUNDARY"
+block "PILE"
+circle (0 0 0) 0.15
+attdef 0.3 0 "Pile ID" (0.3 0 0) PILE_ID "-"
+attdef 0.3 0 "Embedment (m)" (0.3 -0.4 0) EMBED_M "-"
+endblk
+lwpolyline 4 ((-2 -2) (32 -2) (32 12) (-2 12))
+lwpolyline.flag = 512
+lwpolyline.layer = "BOUNDARY"
+text "Sample pile plan (made-up data)" (-2 13 0) 0.8
+text.layer = "PILE-LABELS"
+insert (0 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (0.3 0 0) PILE_ID "P-001"
+attrib 0.3 0 (0.3 -0.4 0) EMBED_M "4.5"
+insert (5 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (5.3 0 0) PILE_ID "P-002"
+attrib 0.3 0 (5.3 -0.4 0) EMBED_M "5.0"
+insert (10 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (10.3 0 0) PILE_ID "P-003"
+attrib 0.3 0 (10.3 -0.4 0) EMBED_M "5.5"
+insert (15 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (15.3 0 0) PILE_ID "P-004"
+attrib 0.3 0 (15.3 -0.4 0) EMBED_M "4.0"
+insert (20 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-FAIL"
+attrib 0.3 0 (20.3 0 0) PILE_ID "P-005"
+attrib 0.3 0 (20.3 -0.4 0) EMBED_M "4.5"
+insert (25 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (25.3 0 0) PILE_ID "P-006"
+attrib 0.3 0 (25.3 -0.4 0) EMBED_M "5.0"
+insert (30 0 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (30.3 0 0) PILE_ID "P-007"
+attrib 0.3 0 (30.3 -0.4 0) EMBED_M "5.5"
+insert (0 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (0.3 5 0) PILE_ID "P-008"
+attrib 0.3 0 (0.3 4.6 0) EMBED_M "4.0"
+insert (5 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (5.3 5 0) PILE_ID "P-009"
+attrib 0.3 0 (5.3 4.6 0) EMBED_M "4.5"
+insert (10 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-FAIL"
+attrib 0.3 0 (10.3 5 0) PILE_ID "P-010"
+attrib 0.3 0 (10.3 4.6 0) EMBED_M "5.0"
+insert (15 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (15.3 5 0) PILE_ID "P-011"
+attrib 0.3 0 (15.3 4.6 0) EMBED_M "5.5"
+insert (20 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (20.3 5 0) PILE_ID "P-012"
+attrib 0.3 0 (20.3 4.6 0) EMBED_M "4.0"
+insert (25 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (25.3 5 0) PILE_ID "P-013"
+attrib 0.3 0 (25.3 4.6 0) EMBED_M "4.5"
+insert (30 5 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (30.3 5 0) PILE_ID "P-014"
+attrib 0.3 0 (30.3 4.6 0) EMBED_M "5.0"
+insert (0 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-FAIL"
+attrib 0.3 0 (0.3 10 0) PILE_ID "P-015"
+attrib 0.3 0 (0.3 9.6 0) EMBED_M "5.5"
+insert (5 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (5.3 10 0) PILE_ID "P-016"
+attrib 0.3 0 (5.3 9.6 0) EMBED_M "4.0"
+insert (10 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (10.3 10 0) PILE_ID "P-017"
+attrib 0.3 0 (10.3 9.6 0) EMBED_M "4.5"
+insert (15 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (15.3 10 0) PILE_ID "P-018"
+attrib 0.3 0 (15.3 9.6 0) EMBED_M "5.0"
+insert (20 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (20.3 10 0) PILE_ID "P-019"
+attrib 0.3 0 (20.3 9.6 0) EMBED_M "5.5"
+insert (25 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-FAIL"
+attrib 0.3 0 (25.3 10 0) PILE_ID "P-020"
+attrib 0.3 0 (25.3 9.6 0) EMBED_M "4.0"
+insert (30 10 0) "PILE" 1 1 1 0
+insert.layer = "PILES-PASS"
+attrib 0.3 0 (30.3 10 0) PILE_ID "P-021"
+attrib 0.3 0 (30.3 9.6 0) EMBED_M "4.5"

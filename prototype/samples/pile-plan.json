@@ -1,0 +1,19 @@
+{
+  "format": "powerami.drawing/0.1",
+  "units": "m",
+  "layers": [
+    { "name": "PILES-PASS", "color": 3 },
+    { "name": "PILES-FAIL", "color": 1 },
+    { "name": "PILE-LABELS", "color": 7 },
+    { "name": "BOUNDARY", "color": 5 }
+  ],
+  "blocks": [
+    { "name": "PILE", "entities": [ { "type": "circle", "center": [0, 0], "radius": 0.15 } ],
+      "attributes": [ { "tag": "PILE_ID", "prompt": "Pile ID" }, { "tag": "EMBED_M", "prompt": "Embedment (m)" } ] }
+  ],
+  "entities": [
+    { "type": "lwpolyline", "layer": "BOUNDARY", "closed": true, "points": [[-2, -2], [32, -2], [32, 12], [-2, 12]] },
+    { "type": "text", "layer": "PILE-LABELS", "at": [-2, 13], "height": 0.8, "text": "Sample pile plan (made-up data)" }
+  ],
+  "piles": { "rows": 3, "perRow": 7, "pitch": [5, 5], "failEvery": 5 }
+}
