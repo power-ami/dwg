@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-test/
 !libredwg/dist/
 libredwg/build/
 test-results/

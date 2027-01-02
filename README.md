@@ -22,6 +22,8 @@ The tests download LibreDWG's public sample drawings. Only made-up drawings go i
 - `index.html`, `src/page/`: the page. `npm run dev` runs it on your computer, without the sign-in check
 - `src/worker/`: the background worker that converts one file
 - `docs/format.md`: the JSON format, with a JSON Schema and an example file
+- `docs/cad-standard.md`: the PowerAMI CAD standard. After a change, `npm run cad-standard` makes its PDF again
+- `format.html`, `cad-standard.html`, `src/site/`: the two pages and plot tables that the build makes from those files
 - `src/format/`: the format's types and checks
 - `src/read/`: DWG to our JSON
 - `src/write/`: our JSON to an R2000 DXF and DWG, and the check that reads the DWG back

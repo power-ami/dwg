@@ -22,6 +22,7 @@ jobs:
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run typecheck
+      - run: sudo apt-get update -q && sudo apt-get install -qy poppler-utils
       - run: npm run test:unit
       - name: The build's files match their checksums
         run: cd libredwg/dist && sha256sum --check SHA256SUMS
