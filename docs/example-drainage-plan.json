@@ -1,0 +1,799 @@
+{
+ "format": "powerami-dwg",
+ "version": "1.0",
+ "units": "ft",
+ "lineTypeScale": 1,
+ "lineTypes": [
+  {
+   "name": "DASHED",
+   "description": "Dashed",
+   "pattern": [
+    0.25,
+    -0.125
+   ]
+  },
+  {
+   "name": "HIDDEN",
+   "description": "Hidden",
+   "pattern": [
+    0.125,
+    -0.0625
+   ]
+  },
+  {
+   "name": "PHANTOM",
+   "description": "Phantom",
+   "pattern": [
+    1.25,
+    -0.25,
+    0.25,
+    -0.25,
+    0.25,
+    -0.25
+   ]
+  },
+  {
+   "name": "BORDER",
+   "description": "Border",
+   "pattern": [
+    0.5,
+    -0.125,
+    0.5,
+    -0.125,
+    0,
+    -0.125
+   ]
+  },
+  {
+   "name": "DIVIDE",
+   "description": "Divide",
+   "pattern": [
+    0.5,
+    -0.125,
+    0,
+    -0.125,
+    0,
+    -0.125
+   ]
+  }
+ ],
+ "textStyles": [
+  {
+   "name": "TXT-NOTE",
+   "font": "arial.ttf",
+   "widthFactor": 1,
+   "oblique": 0
+  },
+  {
+   "name": "TXT-LABEL",
+   "font": "arial.ttf",
+   "widthFactor": 1,
+   "oblique": 0
+  }
+ ],
+ "layers": [
+  {
+   "name": "C-PROP-SITE",
+   "color": 200,
+   "lineType": "Continuous",
+   "lineWeight": 0.5
+  },
+  {
+   "name": "C-PROP-BLDA",
+   "color": 193,
+   "lineType": "DIVIDE",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "V-TOPO-MAJR",
+   "color": 251,
+   "lineType": "DASHED",
+   "lineWeight": 0.25
+  },
+  {
+   "name": "V-TOPO-MINR",
+   "color": 253,
+   "lineType": "DASHED",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "G-ANNO",
+   "color": 133,
+   "lineType": "Continuous",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "C-STRM-AREA",
+   "color": 103,
+   "lineType": "PHANTOM",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "V-STRM",
+   "color": 253,
+   "lineType": "Continuous",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "V-FLHA-100Y",
+   "color": 251,
+   "lineType": "BORDER",
+   "lineWeight": 0.25
+  },
+  {
+   "name": "C-FLHA-100Y",
+   "color": 213,
+   "lineType": "Continuous",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "C-STRM",
+   "color": 105,
+   "lineType": "Continuous",
+   "lineWeight": 0.25
+  },
+  {
+   "name": "C-STRM-STRC",
+   "color": 102,
+   "lineType": "Continuous",
+   "lineWeight": 0.35
+  },
+  {
+   "name": "C-LIMT",
+   "color": 72,
+   "lineType": "DASHED",
+   "lineWeight": 0.35
+  },
+  {
+   "name": "C-TOPO-MINR",
+   "color": 93,
+   "lineType": "Continuous",
+   "lineWeight": 0.18
+  },
+  {
+   "name": "E-COMM",
+   "color": 181,
+   "lineType": "Continuous",
+   "lineWeight": 0.25
+  },
+  {
+   "name": "G-ANNO-IDEN",
+   "color": 133,
+   "lineType": "Continuous",
+   "lineWeight": 0.18
+  }
+ ],
+ "blocks": [
+  {
+   "name": "MET-STD",
+   "basePoint": [
+    0,
+    0,
+    0
+   ],
+   "attributes": [
+    {
+     "tag": "ID",
+     "position": [
+      6,
+      6,
+      0
+     ],
+     "height": 9.375,
+     "style": "TXT-NOTE",
+     "visible": false
+    },
+    {
+     "tag": "MODEL",
+     "position": [
+      6,
+      -6,
+      0
+     ],
+     "height": 9.375,
+     "style": "TXT-NOTE",
+     "visible": false
+    }
+   ],
+   "entities": [
+    {
+     "type": "circle",
+     "layer": "0",
+     "center": [
+      0,
+      0,
+      0
+     ],
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "ANNO-NORTH",
+   "basePoint": [
+    0,
+    0,
+    0
+   ],
+   "attributes": [],
+   "entities": [
+    {
+     "type": "line",
+     "layer": "0",
+     "start": [
+      0,
+      -30,
+      0
+     ],
+     "end": [
+      0,
+      30,
+      0
+     ]
+    },
+    {
+     "type": "polyline",
+     "layer": "0",
+     "closed": false,
+     "points": [
+      [
+       -8,
+       14,
+       0
+      ],
+      [
+       0,
+       30,
+       0
+      ],
+      [
+       8,
+       14,
+       0
+      ]
+     ]
+    },
+    {
+     "type": "text",
+     "layer": "0",
+     "style": "TXT-LABEL",
+     "position": [
+      -4,
+      34,
+      0
+     ],
+     "height": 12.5,
+     "rotation": 0,
+     "text": "N"
+    }
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "type": "polyline",
+   "layer": "C-PROP-SITE",
+   "closed": true,
+   "points": [
+    [
+     2345600.0,
+     6789000.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789000.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789700.0,
+     0
+    ],
+    [
+     2345600.0,
+     6789700.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "polyline",
+   "layer": "C-PROP-BLDA",
+   "closed": true,
+   "points": [
+    [
+     2345640.0,
+     6789040.0,
+     0
+    ],
+    [
+     2346380.0,
+     6789040.0,
+     0
+    ],
+    [
+     2346380.0,
+     6789660.0,
+     0
+    ],
+    [
+     2345640.0,
+     6789660.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "polyline",
+   "layer": "V-TOPO-MAJR",
+   "closed": false,
+   "points": [
+    [
+     2345600.0,
+     6789500.0,
+     0
+    ],
+    [
+     2346000.0,
+     6789540.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789520.0,
+     0
+    ]
+   ],
+   "elevation": 105
+  },
+  {
+   "type": "polyline",
+   "layer": "V-TOPO-MINR",
+   "closed": false,
+   "points": [
+    [
+     2345600.0,
+     6789420.0,
+     0
+    ],
+    [
+     2346000.0,
+     6789460.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789440.0,
+     0
+    ]
+   ],
+   "elevation": 104
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-NOTE",
+   "position": [
+    2346000.0,
+    6789552.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 9.375,
+   "width": 60,
+   "rotation": 0,
+   "text": "105"
+  },
+  {
+   "type": "polyline",
+   "layer": "C-STRM-AREA",
+   "closed": true,
+   "points": [
+    [
+     2345620.0,
+     6789300.0,
+     0
+    ],
+    [
+     2345900.0,
+     6789290.0,
+     0
+    ],
+    [
+     2346080.0,
+     6789200.0,
+     0
+    ],
+    [
+     2346080.0,
+     6789480.0,
+     0
+    ],
+    [
+     2345620.0,
+     6789480.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-NOTE",
+   "position": [
+    2345850.0,
+    6789440.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 9.375,
+   "width": 200,
+   "rotation": 0,
+   "text": "DRAINAGE AREA 1"
+  },
+  {
+   "type": "polyline",
+   "layer": "V-STRM",
+   "closed": false,
+   "points": [
+    [
+     2346590.0,
+     6789690.0,
+     0
+    ],
+    [
+     2346500.0,
+     6789400.0,
+     0
+    ],
+    [
+     2346480.0,
+     6789010.0,
+     0
+    ]
+   ],
+   "lineType": "DIVIDE"
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-NOTE",
+   "position": [
+    2346490.0,
+    6789560.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 9.375,
+   "width": 200,
+   "rotation": 0,
+   "text": "FLOW PATH, CALCULATED"
+  },
+  {
+   "type": "polyline",
+   "layer": "V-FLHA-100Y",
+   "closed": true,
+   "points": [
+    [
+     2346420.0,
+     6789000.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789000.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789300.0,
+     0
+    ],
+    [
+     2346460.0,
+     6789260.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "polyline",
+   "layer": "C-FLHA-100Y",
+   "closed": true,
+   "points": [
+    [
+     2346430.0,
+     6789000.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789000.0,
+     0
+    ],
+    [
+     2346600.0,
+     6789280.0,
+     0
+    ],
+    [
+     2346470.0,
+     6789240.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-NOTE",
+   "position": [
+    2346515.0,
+    6789130.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 9.375,
+   "width": 160,
+   "rotation": 0,
+   "text": "100-YEAR FLOOD, CALCULATED"
+  },
+  {
+   "type": "polyline",
+   "layer": "C-STRM",
+   "closed": true,
+   "points": [
+    [
+     2346120.0,
+     6789120.0,
+     0
+    ],
+    [
+     2346320.0,
+     6789120.0,
+     0
+    ],
+    [
+     2346320.0,
+     6789240.0,
+     0
+    ],
+    [
+     2346120.0,
+     6789240.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-LABEL",
+   "position": [
+    2346220.0,
+    6789180.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 12.5,
+   "width": 400,
+   "rotation": 0,
+   "text": "BASIN 1"
+  },
+  {
+   "type": "polyline",
+   "layer": "C-STRM",
+   "closed": false,
+   "points": [
+    [
+     2345700.0,
+     6789330.0,
+     0
+    ],
+    [
+     2345950.0,
+     6789300.0,
+     0
+    ],
+    [
+     2346120.0,
+     6789220.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-LABEL",
+   "position": [
+    2345900.0,
+    6789330.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 12.5,
+   "width": 400,
+   "rotation": 0,
+   "text": "SWALE 1"
+  },
+  {
+   "type": "polyline",
+   "layer": "C-STRM-STRC",
+   "closed": false,
+   "points": [
+    [
+     2346320.0,
+     6789170.0,
+     0
+    ],
+    [
+     2346400.0,
+     6789160.0,
+     0
+    ]
+   ],
+   "lineType": "HIDDEN"
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-NOTE",
+   "position": [
+    2346360.0,
+    6789150.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 9.375,
+   "width": 120,
+   "rotation": 0,
+   "text": "DRAIN PIPE"
+  },
+  {
+   "type": "polyline",
+   "layer": "C-LIMT",
+   "closed": true,
+   "points": [
+    [
+     2346090.0,
+     6789090.0,
+     0
+    ],
+    [
+     2346350.0,
+     6789090.0,
+     0
+    ],
+    [
+     2346350.0,
+     6789270.0,
+     0
+    ],
+    [
+     2346090.0,
+     6789270.0,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "polyline",
+   "layer": "C-TOPO-MINR",
+   "closed": true,
+   "points": [
+    [
+     2346140.0,
+     6789140.0,
+     0
+    ],
+    [
+     2346300.0,
+     6789140.0,
+     0
+    ],
+    [
+     2346300.0,
+     6789220.0,
+     0
+    ],
+    [
+     2346140.0,
+     6789220.0,
+     0
+    ]
+   ],
+   "elevation": 99
+  },
+  {
+   "type": "insert",
+   "layer": "E-COMM",
+   "block": "MET-STD",
+   "position": [
+    2345800.0,
+    6789600.0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "rotation": 0,
+   "attributes": [
+    {
+     "tag": "ID",
+     "value": "MET-01",
+     "position": [
+      2345806.0,
+      6789606.0,
+      0
+     ],
+     "height": 9.375,
+     "style": "TXT-NOTE",
+     "visible": false
+    },
+    {
+     "tag": "MODEL",
+     "value": "MADE-UP",
+     "position": [
+      2345806.0,
+      6789594.0,
+      0
+     ],
+     "height": 9.375,
+     "style": "TXT-NOTE",
+     "visible": false
+    }
+   ]
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO-IDEN",
+   "style": "TXT-LABEL",
+   "position": [
+    2345800.0,
+    6789625.0,
+    0
+   ],
+   "attachment": "middleCenter",
+   "height": 12.5,
+   "width": 400,
+   "rotation": 0,
+   "text": "MET-01"
+  },
+  {
+   "type": "insert",
+   "layer": "G-ANNO",
+   "block": "ANNO-NORTH",
+   "position": [
+    2346540.0,
+    6789630.0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "rotation": 0,
+   "attributes": []
+  },
+  {
+   "type": "mtext",
+   "layer": "G-ANNO",
+   "style": "TXT-NOTE",
+   "position": [
+    2345600.0,
+    6788980.0,
+    0
+   ],
+   "attachment": "topLeft",
+   "height": 9.375,
+   "width": 600,
+   "rotation": 0,
+   "text": "MADE-UP DRAINAGE PLAN, NOT FOR CONSTRUCTION\nMade-up coordinates, not a real location\nText sized for 1 in = 100 ft"
+  }
+ ]
+}
