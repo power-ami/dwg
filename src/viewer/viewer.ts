@@ -1,4 +1,4 @@
-import type { Drawing, Entity, LineWeight } from '../format/types';
+import type { Drawing, Entity, Layout, LineWeight, Units, Viewport } from '../format/types';
 import { button, h } from '../page/dom';
 import { count, items, named } from '../page/words';
 import { blockContents, Scene, screenColor, type Contents, type Item, type Mark } from './scene';
@@ -6,25 +6,102 @@ import { View } from './view';
 
 /** The drawing with its tools: Find, zoom, full screen, layers, blocks and details of what is clicked. */
 
-const NAMES: Record<Entity['type'], string> = {
-  line: 'Line', polyline: 'Polyline', circle: 'Circle', arc: 'Arc', point: 'Point', text: 'Text', mtext: 'Text', insert: 'Block',
+const NAMES: Record<(Entity | Viewport)['type'], string> = {
+  line: 'Line', polyline: 'Polyline', circle: 'Circle', arc: 'Arc', point: 'Point', text: 'Text', mtext: 'Text', insert: 'Block', viewport: 'Viewport',
 };
 const exact = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const weight = (w: LineWeight) => (typeof w === 'number' ? `${w.toFixed(2)} mm` : 'default thickness');
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
+const INCHES: Partial<Record<Units, number>> = { in: 1, ft: 12, 'us-ft': 12, mm: 1 / 25.4, cm: 1 / 2.54, m: 1 / 0.0254 };
+/** The scale of a viewport, such as 1:250. */
+function ratio(drawing: Drawing, paper: Layout['paper'], e: Viewport) {
+  const unit = INCHES[drawing.units];
+  if (!unit) return 'scale unknown';
+  const n = (e.viewHeight * unit) / (e.height * INCHES[paper.unit]!);
+  const short = (v: number) => v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
+  return n >= 1 ? `1:${short(n)}` : `${short(1 / n)}:1`;
+}
+
 interface Options {
   contents?: Contents;
+  /** The button for full screen. */
+  full: () => HTMLButtonElement;
   /** For a block in its own window: its base point, and what opens the blocks inside it. */
   block?: { base: readonly number[]; open: (name: string) => void };
 }
 
-/** `failed` is called when the drawing cannot be shown after all. */
-export function createViewer(drawing: Drawing, failed: () => void, { contents, block }: Options = {}): HTMLElement {
+/** The drawing, with a tab for the model and for each sheet. `failed` is called when it cannot be shown after all. */
+export function createViewer(drawing: Drawing, failed: () => void): HTMLElement {
+  const shell = h('div', { className: 'viewer-shell' });
+  const full = fullScreen(shell);
+  const fail = () => {
+    full.close();
+    failed();
+  };
+  const views = [createTools(drawing, fail, { full: full.button })];
+  let model: Scene | undefined;
+  const sheets = drawing.layouts ?? [];
+  const show = (n: number) => {
+    try {
+      const { paper, entities, skipped } = sheets[n - 1] ?? {};
+      views[n] ??= createTools(drawing, fail, { full: full.button, contents: { paper, entities: entities!, skipped, model: (model ??= new Scene(drawing)) } });
+    } catch (error) {
+      console.error(error);
+      return fail();
+    }
+    shell.lastElementChild!.replaceWith(views[n]!);
+    tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === n)));
+  };
+  const tabs = ['Model', ...sheets.map((s) => s.name)].map((name, n) => button(name, () => show(n), 'small-button'));
+  tabs[0]!.setAttribute('aria-pressed', 'true');
+  if (sheets.length) shell.append(h('div', { className: 'tools', role: 'group', aria: { label: 'Model and sheets' } }, ...tabs));
+  shell.append(views[0]!);
+  return shell;
+}
+
+/** Full screen: an element moves into a window of its own, and back. */
+function fullScreen(element: HTMLElement) {
+  const buttons: HTMLButtonElement[] = [];
+  let big: HTMLDialogElement | null = null;
+  const focus = () => buttons.find((b) => b.isConnected)?.focus({ preventScroll: true });
+  const name = (text: string) => buttons.forEach((b) => (b.textContent = text));
+  const toggle = () => {
+    if (big) return big.close();
+    const gap = h('div', { className: 'gap' });
+    element.replaceWith(gap);
+    big = h('dialog', {
+      className: 'full', aria: { label: 'Drawing, full screen' },
+      onclose: () => {
+        gap.replaceWith(element);
+        big!.remove();
+        big = null;
+        name('Full screen');
+        focus();
+      },
+    }, element);
+    document.body.append(big);
+    name('Exit full screen');
+    big.showModal();
+    focus();
+  };
+  return {
+    close: () => big?.close(),
+    button: () => {
+      const made = button(big ? 'Exit full screen' : 'Full screen', toggle, 'small-button');
+      buttons.push(made);
+      return made;
+    },
+  };
+}
+
+function createTools(drawing: Drawing, failed: () => void, { contents, block, full }: Options): HTMLElement {
   const scene = new Scene(drawing, contents);
+  const paper = contents?.paper;
+  const flat = !!(block || paper);
   const [ox, oy] = scene.origin;
-  const axes = block ? ['X', 'Y'] : ['East', 'North'];
-  const open = block?.open ?? ((name: string) => openBlock(drawing, name));
+  const axes = flat ? ['X', 'Y'] : ['East', 'North'];
+  const open = block?.open ?? ((name: string) => openBlock(drawing, name, contents));
 
   const canvas = h('canvas', {
     tabIndex: 0, role: 'img',
@@ -35,7 +112,7 @@ export function createViewer(drawing: Drawing, failed: () => void, { contents, b
 
   // Details of what is selected
   const details = h('div', { className: 'picked', aria: { live: 'polite' } });
-  const place = (x: number, y: number) => `${axes[0]} ${exact.format(x)}, ${block ? axes[1] : 'north'} ${exact.format(y)}`;
+  const place = (x: number, y: number) => `${axes[0]} ${exact.format(x)}, ${flat ? axes[1] : 'north'} ${exact.format(y)}`;
   const facts = (found: Item | Mark): string[] => {
     if ('at' in found) return [capital(named(found.type)[0]), `Left out of the JSON: ${found.reason}`, place(found.at[0] + ox, found.at[1] + oy)];
     const { entity: e, layer, tag } = found;
@@ -44,7 +121,10 @@ export function createViewer(drawing: Drawing, failed: () => void, { contents, b
     const list = [tag !== undefined ? `Attribute ${tag}` : e.type === 'insert' ? `Block ${e.block}` : NAMES[e.type], `Layer ${on.name}`, place(x, y)];
     if (e.type === 'insert') list.push(...(e.attributes ?? []).map((a) => `${a.tag} ${a.value}`));
     else if (e.type === 'text' || e.type === 'mtext') list.push(`Font ${scene.fontOf(e.style)}`);
-    else if (e.type !== 'point') {
+    else if (e.type === 'viewport') {
+      const hidden = e.hiddenLayers ?? [];
+      list.push(`Scale ${paper ? ratio(drawing, paper, e) : 'unknown'}${e.twist ? `, turned ${e.twist}°` : ''}${hidden.length ? `, hides ${hidden.join(', ')}` : ''}`);
+    } else if (e.type !== 'point') {
       const follow = (value: string | number | undefined) => value === undefined || String(value).toLowerCase() === 'bylayer';
       const lineType = follow(e.lineType) ? on.lineType : e.lineType!;
       const thickness = follow(e.lineWeight) ? on.lineWeight : e.lineWeight!;
@@ -131,7 +211,7 @@ export function createViewer(drawing: Drawing, failed: () => void, { contents, b
   };
 
   // Find
-  const words = h('input', { type: 'search', className: 'input', placeholder: block ? 'Find text or a block' : 'Find, such as P-0010', aria: { label: 'Find a pile, block or text' } });
+  const words = h('input', { type: 'search', className: 'input', placeholder: flat ? 'Find text or a block' : 'Find, such as P-0010', aria: { label: 'Find a pile, block or text' } });
   const findButton = h('button', { type: 'submit', className: 'button small-button' }, 'Find');
   const result = h('span', { className: 'muted', role: 'status' });
   let hits: Item[] = [];
@@ -159,28 +239,6 @@ export function createViewer(drawing: Drawing, failed: () => void, { contents, b
     },
   }, words, findButton, result);
 
-  // Full screen: the viewer moves into a window of its own, and back.
-  const full = button('Full screen', () => {
-    if (big) return big.close();
-    const gap = h('div', { className: 'gap' });
-    element.replaceWith(gap);
-    big = h('dialog', {
-      className: 'full', aria: { label: 'Drawing, full screen' },
-      onclose: () => {
-        gap.replaceWith(element);
-        big!.remove();
-        big = null;
-        full.textContent = 'Full screen';
-        full.focus({ preventScroll: true });
-      },
-    }, element);
-    document.body.append(big);
-    full.textContent = 'Exit full screen';
-    big.showModal();
-    full.focus();
-  }, 'small-button');
-  let big: HTMLDialogElement | null = null;
-
   // Switches under the drawing
   const check = (label: string, set: (on: boolean) => void) => {
     const box = h('input', { type: 'checkbox', checked: true, onchange: () => { set(box.checked); view.redraw(); } });
@@ -202,7 +260,7 @@ export function createViewer(drawing: Drawing, failed: () => void, { contents, b
         button('Fit', () => view.fit(), 'small-button'),
         h('button', { type: 'button', className: 'button small-button', aria: { label: 'Zoom in' }, onclick: () => view.zoom(1.6) }, '+'),
         h('button', { type: 'button', className: 'button small-button', aria: { label: 'Zoom out' }, onclick: () => view.zoom(1 / 1.6) }, '−'),
-        full)),
+        full())),
     h('div', { className: 'stage' }, canvas, pointer, hint),
     h('div', { className: 'side', role: 'group', aria: { label: 'Layers and blocks' } }, h('div', { className: 'tools' }, layersTab, blocksTab), layersPanel, blocksPanel),
     h('div', { className: 'foot' }, switches, simplified,
@@ -213,7 +271,6 @@ export function createViewer(drawing: Drawing, failed: () => void, { contents, b
   view.failed = (error) => {
     console.error(error);
     watch.disconnect();
-    big?.close();
     failed();
   };
   const watch = new ResizeObserver(() => view.resize());
@@ -290,7 +347,7 @@ function steer(canvas: HTMLCanvasElement, view: View, choose: (found: Item | Mar
 }
 
 /** Opens a block in a window over the page. Blocks inside it open in the same window, with Back. */
-function openBlock(drawing: Drawing, first: string) {
+function openBlock(drawing: Drawing, first: string, from: Contents = drawing) {
   const trail = [first];
   const title = h('h2', { id: 'block-title', tabIndex: -1 });
   const text = h('p', { className: 'muted' });
@@ -302,16 +359,20 @@ function openBlock(drawing: Drawing, first: string) {
   const find = (name: string) => drawing.blocks!.find((b) => b.name.toLowerCase() === name.toLowerCase())!;
   const show = () => {
     const block = find(trail.at(-1)!);
-    const copies = drawing.entities.filter((e) => e.type === 'insert' && e.block.toLowerCase() === block.name.toLowerCase()).length;
+    const copies = from.entities.filter((e) => e.type === 'insert' && e.block.toLowerCase() === block.name.toLowerCase()).length;
     title.textContent = `Block ${block.name}`;
-    text.textContent = trail.length > 1 ? `Inside ${find(trail.at(-2)!).name}` : `Used ${items(copies, 'time')} in the drawing`;
+    text.textContent = trail.length > 1 ? `Inside ${find(trail.at(-2)!).name}` : `Used ${items(copies, 'time')} ${from.paper ? 'on this sheet' : 'in the drawing'}`;
     back.hidden = trail.length < 2;
     const failed = () => body.replaceChildren(h('p', {}, 'This block cannot be shown.'));
     try {
-      body.replaceChildren(createViewer(drawing, failed, {
+      const shell = h('div', {});
+      const full = fullScreen(shell);
+      shell.append(createTools(drawing, failed, {
+        full: full.button,
         contents: blockContents(block),
         block: { base: block.basePoint, open: (name) => { trail.push(name); show(); } },
       }));
+      body.replaceChildren(shell);
     } catch {
       failed();
     }

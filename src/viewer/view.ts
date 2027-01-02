@@ -6,6 +6,8 @@ const BACKGROUND = '#141413';
 const CHOSEN = '#d7f36b';
 const WARNING = '#ffa23f';
 const QUIET = '#9a9a95';
+const PAPER = '#20201e';
+const EDGE = '#5c5c58';
 
 /** Smaller than these, in pixels, things are drawn as dots or not at all. */
 const DOT = 3;
@@ -41,6 +43,7 @@ export class View {
   private line = 0;
   private cap: CanvasLineCap = 'round';
   private started = false;
+  private dashes = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement, readonly scene: Scene) {
     const g = canvas.getContext('2d');
@@ -119,9 +122,35 @@ export class View {
     g.fillStyle = BACKGROUND;
     g.fillRect(0, 0, this.width, this.height);
     this.screen = [z, 0, 0, -z, this.width / 2 - this.center[0] * z, this.height / 2 + this.center[1] * z];
-    const simplified = this.items(scene, this.screen);
-
     const at = (p: Point2): Point2 => [this.screen[4] + p[0] * z, this.screen[5] - p[1] * z];
+    const end = performance.now() + PATIENCE;
+    const sees: Box = [0, 0, this.width, this.height];
+    const on = scene.layers.map((l) => l.on);
+    let simplified = false;
+    const { paper, model } = scene.contents;
+    if (paper) {
+      const [x, y] = at([0, paper.size[1]]);
+      g.fillStyle = PAPER;
+      g.strokeStyle = EDGE;
+      g.lineWidth = 1;
+      g.fillRect(x, y, paper.size[0] * z, paper.size[1] * z);
+      g.strokeRect(x, y, paper.size[0] * z, paper.size[1] * z);
+    }
+    for (const { item, box, m, scale, hidden } of scene.windows) {
+      if (!on[item.layer]) continue;
+      const [left, top] = at([box[0], box[3]]);
+      const [right, bottom] = at([box[2], box[1]]);
+      if (right < 0 || bottom < 0 || left > this.width || top > this.height) continue;
+      g.save();
+      g.beginPath();
+      g.rect(left, top, right - left, bottom - top);
+      g.clip();
+      const shown: Box = [Math.max(0, left), Math.max(0, top), Math.min(this.width, right), Math.min(this.height, bottom)];
+      // Dashes have the same length on paper in every window, as with AutoCAD's PSLTSCALE.
+      if (this.items(model!, mul(this.screen, m), shown, on.map((v, n) => v && !hidden.has(n)), end, 1 / scale)) simplified = true;
+      g.restore();
+    }
+    if (this.items(scene, this.screen, sees, on, end)) simplified = true;
     const cross = (x: number, y: number, css: string) => {
       g.strokeStyle = css;
       g.lineWidth = 1;
@@ -171,35 +200,34 @@ export class View {
     return simplified;
   }
 
-  /** Draws every item of a scene. `to` takes its coordinates to the screen. */
-  private items(scene: Scene, to: Matrix): boolean {
+  /** Draws every item of a scene in the part `sees` of the screen. `to` takes its coordinates to the screen. */
+  private items(scene: Scene, to: Matrix, sees: Box, on: boolean[], end: number, dashes = 1): boolean {
     const { g } = this;
-    const sees: Box = [0, 0, this.width, this.height];
+    this.dashes = dashes;
     const size = scaleOf(to);
     const view: Box = [Infinity, Infinity, -Infinity, -Infinity];
     growBox(view, sees, inverse(to));
     const dots: [x: number, y: number, size: number, css: string][] = [];
-    const end = performance.now() + PATIENCE;
     let simplified = false;
     this.started = false;
     this.css = '';
     let n = 0;
     for (const item of scene.items) {
       const { box } = item;
-      if (box[2] < view[0] || box[0] > view[2] || box[3] < view[1] || box[1] > view[3] || !scene.layers[item.layer]!.on) continue;
+      if (box[2] < view[0] || box[0] > view[2] || box[3] < view[1] || box[1] > view[3] || !on[item.layer]) continue;
       const block = item.entity.type === 'insert';
       if (!simplified && ++n % 64 === 0 && performance.now() > end) simplified = true;
       const [w, h] = [(box[2] - box[0]) * size, (box[3] - box[1]) * size];
       if (Math.max(w, h) < DOT || (block && simplified)) {
-        const part = item.shape.parts.find((p) => scene.shownOn(p, item).on);
+        const part = item.shape.parts.find((p) => on[scene.shownOn(p, item)]);
         if (block ? !part && item.shape.parts.length : !part?.path) continue;
         const [x, y] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
         const css = part ? scene.style(part, item).css : screenColor(7);
         dots.push([to[0] * x + to[2] * y + to[4], to[1] * x + to[3] * y + to[5], block || item.entity.type === 'point' ? DOT : Math.max(w, h, THIN), css]);
         continue;
       }
-      this.shape(scene, item, item.shape, item.m ? mul(to, item.m) : to);
-      if (item.attributes) this.shape(scene, item, item.attributes, to);
+      this.shape(scene, item, item.shape, item.m ? mul(to, item.m) : to, on);
+      if (item.attributes) this.shape(scene, item, item.attributes, to, on);
     }
     this.finish();
     for (const [x, y, side, css] of dots) {
@@ -209,9 +237,9 @@ export class View {
     this.css = '';
     return simplified;
   }
-  private shape(scene: Scene, item: Item, { parts }: Shape, to: Matrix) {
+  private shape(scene: Scene, item: Item, { parts }: Shape, to: Matrix, on: boolean[]) {
     for (const part of parts) {
-      if (!scene.shownOn(part, item).on) continue;
+      if (!on[scene.shownOn(part, item)]) continue;
       const m = part.m ? mul(to, part.m) : to;
       if (part.words) this.words(scene, item, part, m);
       else this.path(scene, item, part, m);
@@ -247,7 +275,7 @@ export class View {
       return;
     }
     const line = Math.max(this.thick ? Math.max(THIN, weight * 4) : THIN, part.width * size);
-    let dash = pattern?.map((v) => v * size * part.typeScale);
+    let dash = pattern?.map((v) => v * size * part.typeScale * this.dashes);
     const period = dash?.reduce((sum, v) => sum + v, 0) ?? 0;
     if (period < SMALLEST_DASH) dash = undefined;
     this.pen(css, line, dash || part.width ? 'butt' : 'round');
@@ -336,6 +364,7 @@ export class View {
   /** What is at a place on the canvas: a marker, else the nearest line or text, else the smallest block around it. */
   pick(x: number, y: number): Item | Mark | null {
     const { scene } = this;
+    const on = scene.layers.map((l) => l.on);
     const [wx, wy] = this.world(x, y);
     const reach = 8 / this.zoomed;
     if (this.marks) {
@@ -348,10 +377,10 @@ export class View {
     let smallest = Infinity;
     for (const item of scene.items) {
       const { box } = item;
-      if (wx < box[0] - reach || wx > box[2] + reach || wy < box[1] - reach || wy > box[3] + reach || !scene.layers[item.layer]!.on) continue;
+      if (wx < box[0] - reach || wx > box[2] + reach || wy < box[1] - reach || wy > box[3] + reach || !on[item.layer]) continue;
       const near = Math.min(
-        this.gap(scene, item, item.shape, item.m ?? SAME, wx, wy, reach),
-        item.attributes ? this.gap(scene, item, item.attributes, SAME, wx, wy, reach) : Infinity,
+        this.gap(scene, item, item.shape, item.m ?? SAME, wx, wy, reach, on),
+        item.attributes ? this.gap(scene, item, item.attributes, SAME, wx, wy, reach, on) : Infinity,
       );
       if (near <= nearest) [best, nearest] = [item, near];
       const area = (box[2] - box[0]) * (box[3] - box[1]);
@@ -359,10 +388,10 @@ export class View {
     }
     return best ?? around;
   }
-  private gap(scene: Scene, item: Item, shape: Shape, to: Matrix, x: number, y: number, reach: number) {
+  private gap(scene: Scene, item: Item, shape: Shape, to: Matrix, x: number, y: number, reach: number, on: boolean[]) {
     let least = Infinity;
     for (const part of shape.parts) {
-      if (!scene.shownOn(part, item).on) continue;
+      if (!on[scene.shownOn(part, item)]) continue;
       const m = part.m ? mul(to, part.m) : to;
       if (part.words) {
         const [a, b, c, d, e, f] = inverse(m);

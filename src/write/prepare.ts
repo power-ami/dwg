@@ -1,5 +1,5 @@
 import type {
-  Attribute, AttributeDefinition, Drawing, Entity, Layer, LineType, LineTypeText, Point3, TextStyle, Units,
+  Attribute, AttributeDefinition, Drawing, Entity, Layer, Layout, LineType, LineTypeText, Point3, TextStyle, Units, Viewport,
 } from '../format/types';
 
 /**
@@ -14,6 +14,7 @@ export interface Prepared {
   layers: Required<Layer>[];
   blocks: { name: string; basePoint: Point3; attributes: Required<AttributeDefinition>[]; entities: Full<Entity>[] }[];
   entities: Full<Entity>[];
+  layouts: { name: string; paper: Required<Layout['paper']>; entities: Full<Entity | Viewport>[] }[];
   /** What was changed to fit in a DWG. */
   notes: string[];
 }
@@ -103,7 +104,8 @@ export function prepare(drawing: Drawing): Prepared {
 
   const definition = <T extends AttributeDefinition>(a: T) =>
     ({ ...LOOK, visible: true, ...a, style: style(a.style ?? 'Standard') });
-  const entity = (item: Entity): Full<Entity> => {
+  const entity = <T extends Entity | Viewport>(item: T): Full<T> => full(item) as Full<T>;
+  const full = (item: Entity | Viewport): Full<Entity | Viewport> => {
     const { id: _, ...rest } = item;
     const base = { ...BASE, ...rest, layer: onLayer(item.layer), lineType: lineType(item.lineType ?? 'byLayer') };
     switch (item.type) {
@@ -118,6 +120,12 @@ export function prepare(drawing: Drawing): Prepared {
           scale: [1, 1, 1], rotation: 0, ...base, block: block(item.block),
           attributes: (item.attributes ?? []).map((a) => ({ ...definition(a), value: letters(a.value) })),
         } as Full<Entity>;
+      case 'viewport':
+        return {
+          twist: 0, locked: false, ...base,
+          // The order of the names means nothing.
+          hiddenLayers: [...new Set((item.hiddenLayers ?? []).map(onLayer))].sort(),
+        } as unknown as Full<Viewport>;
       default:
         return base as Full<Entity>;
     }
@@ -139,15 +147,20 @@ export function prepare(drawing: Drawing): Prepared {
     // LibreDWG loses the height of a base point. Lowering the contents by it gives the same block.
     basePoint: [x, y, 0],
     attributes: attributes.map(definition).map((a) => ({ ...a, position: lower(a.position, z) })),
-    entities: inside.map(entity).map((e) => (z ? lowerItem(e, z) : e)),
+    entities: inside.map((e) => entity(e)).map((e) => (z ? lowerItem(e, z) : e)),
   })) as Prepared['blocks'];
-  const entities = drawing.entities.map(entity);
-  if (drawing.layouts?.length) notes.push('Sheets are not written yet');
+  const entities = drawing.entities.map((e) => entity(e));
+  const sheet = names('sheet', (drawing.layouts ?? []).map((l) => l.name), ['Model']);
+  const layouts = (drawing.layouts ?? []).map((l) => ({
+    name: sheet(l.name),
+    paper: { size: l.paper.size, unit: l.paper.unit, margins: l.paper.margins ?? [0, 0, 0, 0] } as Required<Layout['paper']>,
+    entities: l.entities.map((e) => entity(e)),
+  }));
 
   return {
     // R2000 has no code for US survey feet.
     units: drawing.units === 'us-ft' ? 'ft' : drawing.units,
     lineTypeScale: drawing.lineTypeScale ?? 1,
-    lineTypes, textStyles, layers: [...layers.values()], blocks, entities, notes,
+    lineTypes, textStyles, layers: [...layers.values()], blocks, entities, layouts, notes,
   };
 }

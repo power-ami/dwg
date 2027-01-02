@@ -169,7 +169,7 @@ error.
   bottom, right and top, and 0 when missing. Tabs follow the order of the list. Two sheets cannot share a
   name, and none can be called Model.
 - A sheet holds the same items as the drawing, plus `viewport`. Positions are in paper units from the
-  sheet's lower left corner.
+  lower left corner of the paper, not of the part inside the margins.
 - A viewport is a window that shows part of the drawing. `center`, `width` and `height` place it on the
   sheet. `viewCenter` is the point in the drawing at its middle, and `viewHeight` is how much of the drawing
   it shows, so the two heights give the scale. `twist`, `hiddenLayers` (hidden in this window only) and

@@ -17,7 +17,7 @@ export function compareDrawings(expected: Prepared, actual: Prepared): string[] 
     if (differences.length >= MAX_DIFFERENCES || wanted === got) return;
     if (typeof wanted === 'number' && typeof got === 'number') {
       const gap = Math.abs(wanted - got);
-      const turn = /(rotation|oblique|Angle)$/.test(path) ? Math.min(gap % 360, 360 - (gap % 360)) : gap;
+      const turn = /(rotation|oblique|twist|Angle)$/.test(path) ? Math.min(gap % 360, 360 - (gap % 360)) : gap;
       if (!(turn <= TOLERANCE)) say(path, wanted, got);
     } else if (Array.isArray(wanted) && Array.isArray(got)) {
       if (wanted.length !== got.length) return say(`${path}.length`, wanted.length, got.length);
@@ -43,5 +43,6 @@ export function compareDrawings(expected: Prepared, actual: Prepared): string[] 
       if (!(list in BUILT_IN && BUILT_IN[list as keyof typeof BUILT_IN].includes(name))) say(`${list}["${name}"]`, 'nothing', 'listed');
   }
   same('entities', expected.entities, actual.entities);
+  same('layouts', expected.layouts, actual.layouts);
   return differences;
 }

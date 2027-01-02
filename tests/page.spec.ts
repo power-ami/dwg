@@ -44,12 +44,12 @@ test('converts a DWG to JSON, and that JSON to a DWG, with no network after the 
   expect(file.name).toBe('Cọc số 1.json');
   const made = JSON.parse(file.bytes.toString()) as Drawing;
   expect(checkDrawing(made)).toEqual([]);
-  const left = [...made.skipped!, ...made.blocks!.flatMap((b) => b.skipped ?? [])].reduce((sum, s) => sum + s.count, 0);
+  const left = [...made.skipped!, ...[...made.blocks!, ...made.layouts!].flatMap((b) => b.skipped ?? [])].reduce((sum, s) => sum + s.count, 0);
   await expect(page.getByText(`${left} items were left out`)).toBeVisible();
 
   await open(page, json(file.bytes.toString()));
   await expect(title(page)).toHaveText('plan.dwgReady', { timeout: 60_000 });
-  await expect(page.getByRole('row', { name: 'Read back and compared' })).toContainText(`All ${made.entities.length} items match the JSON`);
+  await expect(page.getByRole('row', { name: 'Read back and compared' })).toContainText(`All ${made.entities.length} items and 2 sheets match the JSON`);
   expect((await download(page, 'Download DWG')).bytes.subarray(0, 6).toString()).toBe('AC1015');
   expect((await download(page, 'Download DXF instead')).bytes.toString('latin1')).toContain('AC1015');
   expect(requests).toEqual([]);

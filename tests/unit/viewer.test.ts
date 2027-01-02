@@ -64,7 +64,7 @@ describe('scene', () => {
     expect(scene.style(scene.items[1]!.shape.parts[1]!, scene.items[1]!).weight).toBe(0.5);
     expect(scene.style(scene.items[0]!.shape.parts[1]!, scene.items[0]!).weight).toBe(0.35);
     // Layer 0 inside a block shows with the block's layer, and B with its own.
-    expect(scene.items[0]!.shape.parts.map((p) => scene.shownOn(p, scene.items[0]!).name)).toEqual(['A', 'A', 'B', 'B', 'A']);
+    expect(scene.items[0]!.shape.parts.map((p) => scene.layers[scene.shownOn(p, scene.items[0]!)]!.name)).toEqual(['A', 'A', 'B', 'B', 'A']);
     expect(scene.layers.map((l) => [l.name, l.count, l.empty])).toEqual([['0', 0, true], ['A', 3, false], ['B', 0, false], ['C', 0, false]]);
   });
 
@@ -129,6 +129,27 @@ describe('scene', () => {
     const scene = new Scene(drawing({ blocks: [block] }), blockContents(block));
     expect(scene.items.map((i) => i.tag)).toEqual([undefined, 'ID']);
     expect(scene.marks).toEqual([{ type: 'HATCH', reason: 'not supported', at: [3, 4] }]);
+  });
+
+  it('shows the drawing through the windows of a sheet, turned and at their scale', () => {
+    const plan = DRAWINGS['a plan with sheets']!();
+    const model = new Scene(plan);
+    const { paper, entities } = plan.layouts![1]!;
+    const sheet = new Scene(plan, { paper, entities, model });
+    expect(sheet.windows).toHaveLength(2);
+    const [first, second] = sheet.windows;
+    const on = ([a, b, c, d, e, f]: readonly number[], [x, y]: readonly number[]) => [a! * x! + c! * y! + e!, b! * x! + d! * y! + f!];
+    const from = (x: number, y: number) => [2345678.125 + x - model.origin[0], 6789012.875 + y - model.origin[1]];
+    // 24 ft is 16 in tall, so 12 ft east is 8 in to the right.
+    near(on(first!.m, from(0, 0)), [10, 14]);
+    near(on(first!.m, from(12, 0)), [18, 14]);
+    // 120 ft is 12 in tall, turned 30 degrees.
+    near(on(second!.m, from(100, 30)), [27, 14]);
+    near(on(second!.m, from(110, 30)), [27 + Math.cos(Math.PI / 6), 14.5]);
+    expect([...second!.hidden].map((n) => sheet.layers[n]!.name)).toEqual(['C-FENC', 'Tên lớp']);
+    expect(sheet.layers.map((l) => l.name)).toEqual(model.layers.map((l) => l.name));
+    expect(sheet.layers.find((l) => l.name === 'S-PILE')).toMatchObject({ count: 24, empty: false });
+    near(sheet.box, [0, 0, 36, 24]);
   });
 
   it('turns patterns into dashes and gaps', () => {

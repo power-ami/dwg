@@ -94,10 +94,58 @@ const drainage = (): Drawing => {
   };
 };
 
+const pile = (id: number, x: number, y: number): Entity => ({
+  type: 'insert', layer: 'S-PILE', block: 'PILE', position: [E + x, N + y, 100],
+  attributes: [{ tag: 'ID', value: `P-${id}`, position: [E + x + 1, N + y - 1, 100], height: 1 }],
+});
+/** A made-up pile plan on sheets in millimetres and inches: viewports that are scaled, turned, locked, and hide layers. */
+const sheets = (): Drawing => {
+  const frame = (w: number, h: number, size: number, name: string): Entity[] => [
+    { type: 'polyline', layer: 'G-TTLB', lineWeight: 0.7, closed: true, points: [[10 * size, 10 * size], [w - 10 * size, 10 * size], [w - 10 * size, h - 10 * size], [10 * size, h - 10 * size]] },
+    {
+      type: 'insert', layer: 'G-TTLB', block: 'TITLE_BLOCK', position: [w - 130 * size, 10 * size, 0], scale: [size, size, size],
+      attributes: [{ tag: 'SHEET', value: name, position: [w - 125 * size, 20 * size, 0], height: 4 * size }],
+    },
+    { type: 'mtext', layer: 'G-ANNO', position: [14 * size, 50 * size, 0], height: 3 * size, width: 100 * size, text: 'Bản vẽ mẫu\nmade-up' },
+  ];
+  return {
+    ...base,
+    layers: [{ name: 'S-PILE', color: 1 }, { name: 'C-FENC', color: 3 }, { name: 'Tên lớp', color: 4 }, { name: 'G-NPLT', color: 9, plot: false }, { name: 'G-TTLB', color: 7 }, { name: 'G-ANNO', color: 2 }],
+    blocks: [
+      { name: 'PILE', basePoint: [0, 0, 0], attributes: [{ tag: 'ID', position: [1, -1, 0], height: 1 }], entities: [{ type: 'circle', layer: '0', center: [0, 0, 0], radius: 0.5 }] },
+      {
+        name: 'TITLE_BLOCK', basePoint: [0, 0, 0], attributes: [{ tag: 'SHEET', position: [5, 10, 0], height: 4 }],
+        entities: [{ type: 'polyline', layer: '0', closed: true, points: [[0, 0], [120, 0], [120, 40], [0, 40]] }],
+      },
+    ],
+    entities: [
+      ...Array.from({ length: 24 }, (_, i) => pile(i + 1, (i % 8) * 25.5, Math.floor(i / 8) * 18.25)),
+      { type: 'polyline', layer: 'C-FENC', closed: true, points: [[E - 20, N - 20], [E + 200, N - 20], [E + 200, N + 60], [E - 20, N + 60]] },
+      { type: 'line', layer: 'Tên lớp', start: [E, N - 10, 0], end: [E + 190, N - 10, 0] },
+    ],
+    layouts: [
+      {
+        name: 'S-101 Pile plan', paper: { size: [420, 297], unit: 'mm', margins: [7.5, 20, 6, 12.25] },
+        entities: [...frame(420, 297, 1, 'S-101'), { type: 'viewport', layer: 'G-NPLT', center: [210, 175, 0], width: 380, height: 200, viewCenter: [E + 95, N + 28], viewHeight: 150, locked: true }],
+      },
+      {
+        name: 'S-102 Details', paper: { size: [36, 24], unit: 'in', margins: [0.25, 0.3, 0.35, 0.4] },
+        entities: [
+          ...frame(36, 24, 0.0787, 'S-102'),
+          { type: 'viewport', layer: 'G-NPLT', center: [10, 14, 0], width: 16, height: 16, viewCenter: [E, N], viewHeight: 24 },
+          { type: 'viewport', layer: 'G-NPLT', center: [27, 14, 0], width: 14, height: 12, viewCenter: [E + 100, N + 30], viewHeight: 120, twist: 30, hiddenLayers: ['c-fenc', 'Tên lớp'], color: 30, lineWeight: 0.5 },
+        ],
+      },
+      { name: 'Bản vẽ 3', paper: { size: [841, 594.5], unit: 'mm' }, entities: [] },
+    ],
+  };
+};
+
 export const DRAWINGS: Record<string, () => Drawing> = {
   'nothing in it': () => ({ ...base, entities: [] }),
   'the example file': () => json('docs/example-drainage-plan.json'),
   'the CAD standard 1.1': () => json('tests/fixtures/cad-standard-1.1.json'),
   'every field of the format': everything,
+  'a plan with sheets': sheets,
   'a drainage plan of full size': drainage,
 };

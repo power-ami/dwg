@@ -1,8 +1,10 @@
 import {
   ATTACHMENTS, LINE_WEIGHTS,
   type Attachment, type Attribute, type AttributeDefinition, type Block, type Drawing, type Entity, type Insert,
-  type Layer, type LineType, type LineWeight, type Point2, type Point3, type Skipped, type TextLook, type TextStyle, type Units,
+  type Layer, type Layout, type LineType, type LineWeight, type Point2, type Point3, type Skipped, type TextLook, type TextStyle, type Units,
+  type Viewport,
 } from '../format/types';
+import { moveItem } from '../format/move';
 import { nearestColorNumber } from './colors';
 import type { Handle, RawColor, RawDrawing, RawObject } from './libredwg-json';
 
@@ -28,6 +30,11 @@ const unescape = (text: string | undefined) =>
   (text ?? '').replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 const id = (handle: Handle | undefined) => handle?.at(-1);
 const point3 = (p: number[] | undefined, z = 0): Point3 => [p?.[0] ?? 0, p?.[1] ?? 0, p?.[2] ?? z];
+/** AutoCAD keeps paper sizes in less exact numbers, so that 8.5 in comes as 215.89999389648438 mm. */
+const paperSize = (n: number | undefined) => {
+  const short = Math.round((n ?? 0) * 1e4) / 1e4;
+  return Math.abs(short - (n ?? 0)) < 1e-5 && Math.fround(n ?? 0) === n ? short : (n ?? 0);
+};
 /** Turns -0 into 0, which reads better. */
 const clean = (n: number) => n + 0 || 0;
 /** DWG keeps radians. Rounding the last digits gives 30 rather than 29.999999999999996. */
@@ -247,6 +254,40 @@ export function mapDrawing(raw: RawDrawing): Drawing {
     }
   };
 
+  /** A window on a sheet. */
+  const viewport = (o: RawObject): Viewport => {
+    // R13 and R14 keep what it shows in extra data.
+    const extra = (code: number) => (o.eed ?? []).filter((item) => item.code === code).map((item) => item.value);
+    const numbers = o.VIEWSIZE === undefined ? (extra(40) as number[]) : [];
+    const points = o.VIEWSIZE === undefined ? (extra(10) as number[][]) : [];
+    const target = o.view_target ?? points[0] ?? [];
+    const [dx = 0, dy = 0, dz = 1] = o.VIEWDIR ?? points[1] ?? [];
+    const turn = o.VIEWTWIST ?? numbers[0] ?? 0;
+    const viewHeight = o.VIEWSIZE ?? numbers[1] ?? 0;
+    const [x, y] = o.VIEWCTR ?? [numbers[2] ?? 0, numbers[3] ?? 0];
+    const status = o.status_flag ?? 0;
+    if (!(o.width! > 0 && o.height! > 0 && viewHeight > 0)) throw new Leave('has no size');
+    if (status & 1) throw new Leave('a perspective view');
+    if (Math.abs(dx) > 1e-9 || Math.abs(dy) > 1e-9 || dz <= 0) throw new Leave('a 3D view');
+    if (status & 0x10000) note('A viewport that is not a rectangle was read as the rectangle around it');
+    const hidden = o.frozen_layers?.length ? o.frozen_layers.map(get) : o.VIEWSIZE === undefined ? [] : extra(3).map((handle) => byNumber(handle as number));
+    const names = hidden.map((layer) => unescape(layer?.name)).filter(Boolean);
+    const view: Viewport = {
+      type: 'viewport', ...common(o), center: point3(o.center), width: o.width!, height: o.height!,
+      // DWG keeps the middle of the view as it is after the turn.
+      viewCenter: [
+        clean(Math.cos(turn) * x! + Math.sin(turn) * y! + (target[0] ?? 0)),
+        clean(Math.cos(turn) * y! - Math.sin(turn) * x! + (target[1] ?? 0)),
+      ],
+      viewHeight, twist: degrees(turn), locked: !!(status & 0x4000), ...(names.length ? { hiddenLayers: names } : {}),
+    };
+    if (status & 0x20000) {
+      note('A viewport that is turned off was read as hidden');
+      view.visible = false;
+    }
+    return view;
+  };
+
   const inserts = (o: RawObject): Insert[] => {
     const header = get(o.block_header);
     if (!header) throw new Leave('its block is missing');
@@ -317,11 +358,12 @@ export function mapDrawing(raw: RawDrawing): Drawing {
 
   // --- Contents ---
 
-  const contents = (h: RawObject) => {
+  const contents = <T extends Entity | Viewport = Entity>(h: RawObject, onSheet = false) => {
     const kids = h === modelSpace
       ? objects.filter((o) => o.entity && o.entmode === 2)
       : h.entities ? h.entities.map(get) : between(h.first_entity, h.last_entity);
-    const entities: Entity[] = [];
+    const entities: (Entity | T)[] = [];
+    let first = true;
     const attributes: AttributeDefinition[] = [];
     const skipped = new Map<string, Skipped>();
     const used = new Set<RawObject>();
@@ -337,6 +379,12 @@ export function mapDrawing(raw: RawDrawing): Drawing {
           } else attributes.push(definition(o, unescape(o.tag)));
           continue;
         }
+        if (onSheet && o.entity === 'VIEWPORT') {
+          // The first one is the sheet itself.
+          if (!first) entities.push(viewport(o) as T);
+          first = false;
+          continue;
+        }
         for (const entity of convert(o)) entities.push(entity);
         if (o.entity === 'INSERT' || o.entity === 'MINSERT') used.add(get(o.block_header)!);
       } catch (error) {
@@ -350,6 +398,36 @@ export function mapDrawing(raw: RawDrawing): Drawing {
       }
     }
     return { entities, attributes, skipped: [...skipped.values()], used };
+  };
+
+  const holdsSomething = (h: RawObject) => (h.entities ? h.entities.map(get) : between(h.first_entity, h.last_entity)).some((o) => o?.entity);
+
+  /**
+   * A sheet's paper. AutoCAD counts from the corner of the part that prints, and keeps the size of the paper
+   * before it is turned. Ours counts from the corner of the paper as it is seen, so `shift` is the way there.
+   */
+  const paperOf = (o: RawObject, name: string) => {
+    const plot = (field: string) => o[`plotsettings.${field}`] as number | undefined;
+    const unit = plot('plot_paper_unit') === 1 ? 'mm' as const : 'in' as const;
+    const inUnits = (mm: number | undefined) => (unit === 'mm' ? paperSize(mm) : Math.round((paperSize(mm) / 25.4) * 1e10) / 1e10);
+    const quarter = (plot('plot_rotation_mode') ?? 0) & 3;
+    const sides = ['left_margin', 'bottom_margin', 'right_margin', 'top_margin'].map((side) => Math.max(0, inUnits(plot(side))));
+    // Turned a quarter to the left, the top of the paper is on the left.
+    const margins = sides.map((_, i) => sides[(i + 4 - quarter) % 4]!) as [number, number, number, number];
+    let size: Point2 = [inUnits(plot('paper_width')), inUnits(plot('paper_height'))];
+    if (quarter % 2) size = [size[1], size[0]];
+    const [left = 0, bottom = 0] = o.LIMMIN ?? [];
+    const [right = 0, top = 0] = o.LIMMAX ?? [];
+    const limits: Point2 = [right - left, top - bottom];
+    if (!(size[0] > 0 && size[1] > 0)) {
+      size = limits[0] > 0 && limits[1] > 0 ? limits : unit === 'mm' ? [420, 297] : [17, 11];
+      note(`The sheet "${name}" has no paper size, so its drawing limits were used`);
+    }
+    const scale = (plot('drawing_units') || 1) / (plot('paper_units') || 1);
+    if (Math.abs(scale - 1) > 1e-6) note(`The sheet "${name}" is set to plot at another scale, so its paper may not fit what is on it`);
+    const fits = limits.every((length, i) => Math.abs(length - size[i]!) < size[i]! * 0.001);
+    const shift: Point2 = fits ? [clean(-paperSize(left)), clean(-paperSize(bottom))] : [margins[0], margins[1]];
+    return { size, unit, margins, shift };
   };
 
   const model = contents(modelSpace);
@@ -372,15 +450,25 @@ export function mapDrawing(raw: RawDrawing): Drawing {
   for (const h of headers) if (h !== modelSpace && !isSheet(h) && !h.blkisxref && !h.name?.startsWith('*')) addBlock(h);
   for (const h of model.used) addBlock(h);
 
+  const layouts = objects
+    .filter((o) => o.object === 'LAYOUT' && isSheet(get(o.block_header) ?? {}))
+    .sort((a, b) => (a.tab_order ?? 0) - (b.tab_order ?? 0))
+    .flatMap((o): Layout[] => {
+      const { entities, skipped, used } = contents<Entity | Viewport>(get(o.block_header)!, true);
+      const name = unescape(o.layout_name).trim();
+      // A sheet that nobody has opened holds nothing, not even itself.
+      if (!name || !holdsSomething(get(o.block_header)!)) return [];
+      for (const h of used) addBlock(h);
+      const { size, unit, margins, shift } = paperOf(o, name);
+      for (const s of skipped) s.positions = s.positions.map(([x, y]) => [x + shift[0], y + shift[1]]);
+      return [{ name, paper: { size, unit, margins }, entities: entities.map((e) => moveItem(e, ...shift)), ...(skipped.length ? { skipped } : {}) }];
+    });
+
   const warnings: string[] = [];
   const insUnits = raw.HEADER.INSUNITS ?? 0;
   if (!(insUnits in UNITS)) warnings.push(`The drawing's units are ${OTHER_UNITS[insUnits] ?? 'not known'}. They are read as unitless`);
   const references = headers.filter((h) => h.blkisxref).map((h) => `"${unescape(h.name)}"`);
   if (references.length) warnings.push(`External references are not followed: ${references.join(', ')}`);
-
-  // A sheet always has one viewport of its own, so more than one item means that someone has used it.
-  const sheets = headers.filter((h) => isSheet(h) && (h.entities ? h.entities.map(get) : between(h.first_entity, h.last_entity)).length > 1);
-  if (sheets.length) warnings.push(`Sheets are not read yet. This drawing has ${sheets.length}`);
 
   const lineTypes = objects.filter((o) => o.object === 'LTYPE' && lineTypeName(o) !== 'byLayer' && lineTypeName(o) !== 'byBlock').map(
     (o): LineType => {
@@ -430,6 +518,7 @@ export function mapDrawing(raw: RawDrawing): Drawing {
     format: 'powerami-dwg', version: '1.0', units: UNITS[insUnits] ?? 'unitless',
     lineTypeScale: raw.HEADER.LTSCALE! > 0 ? raw.HEADER.LTSCALE! : 1,
     lineTypes: unique(lineTypes), textStyles: unique(textStyles), layers: unique(layers), blocks, entities: model.entities,
+    ...(layouts.length ? { layouts } : {}),
     source: { dwgVersion: raw.FILEHEADER.version ?? 'unknown', unitsFrom: 'drawing' },
     skipped: model.skipped, warnings,
   };

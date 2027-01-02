@@ -1,4 +1,4 @@
-import type { Attribute, Block, Drawing, Entity, LineWeight, MText, Point2, Skipped, Text, TextStyle } from '../format/types';
+import type { Attribute, Block, Drawing, Entity, Layout, LineWeight, MText, Point2, Skipped, Text, TextStyle, Viewport } from '../format/types';
 import { ATTACHMENTS } from '../format/types';
 import { colorNumberToRgb } from '../read/colors';
 import { hasGlyphs, strokeText } from './font';
@@ -38,7 +38,7 @@ export interface Part extends Look {
 export interface Shape { parts: Part[]; box: Box }
 
 export interface Item extends Look {
-  entity: Entity;
+  entity: Entity | Viewport;
   /** Its name when it is an attribute's place in a block. */
   tag?: string;
   shape: Shape;
@@ -56,6 +56,8 @@ export interface LayerView {
   /** Nothing uses it, not even inside a block. */
   empty: boolean;
 }
+/** A window on a sheet. `m` takes places in the drawing to the sheet, `scale` times as large. */
+export interface Window { item: Item; box: Box; m: Matrix; scale: number; hidden: Set<number> }
 export interface Mark { type: string; reason: string; at: Point2 }
 
 /** Blocks inside blocks can multiply without end. */
@@ -111,7 +113,14 @@ function measure(text: string, font: string): number {
   return ruler.measureText(text).width / 100 / CAPITAL;
 }
 
-export interface Contents { entities: Entity[]; tags?: Map<Entity, string>; skipped?: Skipped[] }
+export interface Contents {
+  entities: (Entity | Viewport)[];
+  tags?: Map<Entity | Viewport, string>;
+  skipped?: Skipped[];
+  /** For a sheet: its paper, and the drawing that its windows show. */
+  paper?: Layout['paper'];
+  model?: Scene;
+}
 
 /** What a block holds, with its attributes drawn as their tags. */
 export function blockContents(block: Block): Contents {
@@ -125,6 +134,7 @@ export class Scene {
   layers: LayerView[] = [];
   marks: Mark[] = [];
   blocks: { name: string; count: number }[] = [];
+  windows: Window[] = [];
   box = emptyBox();
   origin: Point2 = [0, 0];
 
@@ -139,7 +149,7 @@ export class Scene {
   private styles = new Map<string, Style>();
   private partCount = 0;
 
-  constructor(readonly drawing: Drawing, contents: Contents = drawing) {
+  constructor(readonly drawing: Drawing, readonly contents: Contents = drawing) {
     for (const t of drawing.lineTypes ?? []) {
       this.types.set(key(t.name), this.patterns.length);
       const pattern = dashes(t.pattern);
@@ -150,7 +160,10 @@ export class Scene {
     for (const l of drawing.layers ?? [])
       this.addLayer({ name: l.name, color: l.color, lineType: l.lineType ?? 'Continuous', lineWeight: l.lineWeight ?? 'default', on: l.visible !== false, count: 0, empty: true });
 
-    const first = contents.entities.find((e) => e.visible !== false);
+    // Every scene of a drawing has the same layers in the same order.
+    for (const list of [drawing, ...(drawing.blocks ?? []), ...(drawing.layouts ?? [])]) for (const e of list.entities) this.layer(e.layer);
+
+    const first = !contents.paper && contents.entities.find((e) => e.visible !== false);
     if (first) this.origin = this.start(first);
     const counts = new Map<string, number>();
     for (const e of contents.entities) {
@@ -166,13 +179,20 @@ export class Scene {
     }
     // On layer 0 in a block, an item takes the layer that the block is placed on.
     for (const b of drawing.blocks ?? []) for (const e of b.entities) if (e.layer !== '0') this.layers[this.layer(e.layer)]!.empty = false;
+    const { paper, model } = contents;
+    if (paper) growBox(this.box, [0, 0, ...paper.size]);
+    if (model && this.windows.length)
+      for (const [n, layer] of this.layers.entries()) {
+        layer.count += model.layers[n]!.count;
+        layer.empty &&= model.layers[n]!.empty;
+      }
     this.blocks = [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
     for (const s of contents.skipped ?? [])
       for (const [x, y] of s.positions) this.marks.push({ type: s.type, reason: s.reason, at: [x - this.origin[0], y - this.origin[1]] });
   }
 
   /** Where an item is. */
-  start(e: Entity): Point2 {
+  start(e: Entity | Viewport): Point2 {
     const [x, y] = e.type === 'polyline' ? e.points[0]! : e.type === 'line' ? e.start : 'center' in e ? e.center : e.position;
     return [x, y];
   }
@@ -199,7 +219,7 @@ export class Scene {
     return this.layerNumbers.get(key(name)) ?? this.addLayer({ name, color: 7, lineType: 'Continuous', lineWeight: 'default', on: true, count: 0, empty: true });
   }
 
-  private look(e: Entity): Look {
+  private look(e: Entity | Viewport): Look {
     const layer = this.layer(e.layer);
     const source = (value: string | number | undefined, known: (v: string | number) => number): Source => {
       const word = typeof value === 'string' ? key(value) : value;
@@ -222,9 +242,9 @@ export class Scene {
       color: from(part.color, outer.color), type: from(part.type, outer.type), weight: from(part.weight, outer.weight),
     };
   }
-  /** The layer that decides if a part shows. */
-  shownOn(part: Part, item: Item): LayerView {
-    return this.layers[part.layer === this.layerNumbers.get('0') ? item.layer : part.layer]!;
+  /** The number of the layer that decides if a part shows. */
+  shownOn(part: Part, item: Item): number {
+    return part.layer === this.layerNumbers.get('0') ? item.layer : part.layer;
   }
   style(part: Part, item: Item): Style {
     if (part.known === item.look) return part.style!;
@@ -239,7 +259,7 @@ export class Scene {
     return (part.style = style);
   }
 
-  private add(e: Entity, tag?: string) {
+  private add(e: Entity | Viewport, tag?: string) {
     const look = this.look(e);
     const name = `${look.layer}|${look.color}|${look.type}|${look.weight}`;
     if (!this.looks.has(name)) this.looks.set(name, this.looks.size + 1);
@@ -261,9 +281,20 @@ export class Scene {
       growBox(box, shape.box);
     }
     growBox(this.box, box);
-    this.items.push({ entity: e, ...(tag !== undefined && { tag }), shape, m, attributes, box, look: this.looks.get(name)!, ...look });
+    const item: Item = { entity: e, ...(tag !== undefined && { tag }), shape, m, attributes, box, look: this.looks.get(name)!, ...look };
+    this.items.push(item);
+    if (e.type === 'viewport' && this.contents.model) this.windows.push(this.window(e, item, this.contents.model));
   }
 
+  private window(e: Viewport, item: Item, model: Scene): Window {
+    const scale = e.height / e.viewHeight;
+    const [x, y] = e.viewCenter;
+    const turned = mul(placed(e.center[0], e.center[1], e.twist), [scale, 0, 0, scale, 0, 0]);
+    return {
+      item, scale, box: item.box, hidden: new Set((e.hiddenLayers ?? []).map((name) => this.layer(name))),
+      m: mul(turned, [1, 0, 0, 1, model.origin[0] - x, model.origin[1] - y]),
+    };
+  }
   private place(e: Entity & { type: 'insert' }, ox: number, oy: number): Matrix {
     const [sx, sy] = e.scale ?? [1, 1];
     const [bx, by] = this.definitions.get(key(e.block))?.basePoint ?? [0, 0];
@@ -281,11 +312,11 @@ export class Scene {
     return shape;
   }
 
-  private part(e: Entity, look: Look, more: Pick<Part, 'box'> & Partial<Part>): Part {
+  private part(e: Entity | Viewport, look: Look, more: Pick<Part, 'box'> & Partial<Part>): Part {
     if (++this.partCount > MAX_PARTS) throw new Error('Too many parts to show');
     return { ...look, m: null, typeScale: e.lineTypeScale ?? 1, width: 0, known: 0, style: null, ...more };
   }
-  private parts(e: Entity, ox: number, oy: number): Part[] {
+  private parts(e: Entity | Viewport, ox: number, oy: number): Part[] {
     const look = this.look(e);
     const path = (points: number[], width = 0) => {
       const p = Float64Array.from(points);
@@ -312,6 +343,10 @@ export class Scene {
         return path(points);
       }
       case 'point': return path([e.position[0] - ox, e.position[1] - oy, 0]);
+      case 'viewport': {
+        const [x, y, w, h] = [e.center[0] - ox, e.center[1] - oy, e.width / 2, e.height / 2];
+        return path([x - w, y - h, 0, x + w, y - h, 0, x + w, y + h, 0, x - w, y + h, 0, x - w, y - h, 0]);
+      }
       case 'text': case 'mtext': return [this.part(e, look, { ...this.words(e), m: placed(e.position[0] - ox, e.position[1] - oy, e.rotation) })];
       case 'insert': {
         const m = this.place(e, ox, oy);
