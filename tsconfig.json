@@ -10,5 +10,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "playwright.config.ts", "libredwg/dist/*.d.mts"]
+  "include": ["functions", "src", "tests", "playwright.config.ts", "libredwg/dist/*.d.mts"]
 }

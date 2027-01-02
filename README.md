@@ -23,6 +23,7 @@ The tests download LibreDWG's public sample drawings. Only made-up drawings go i
 - `src/format/`: the format's types and checks
 - `src/read/`: DWG to our JSON
 - `src/write/`: our JSON to an R2000 DXF and DWG, and the check that reads the DWG back
+- `functions/`, `src/access/`: the sign-in check, see `docs/deploy.md`
 - `src/engine/`: loads that build and calls it
 - `tests/`: unit tests, tests in Chromium, Firefox and WebKit, and a check of our DWG files with a second
   reader, ACadSharp (`npm run test:acadsharp`, needs .NET 10)
