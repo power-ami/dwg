@@ -1,28 +1,30 @@
-# A version tag makes a release with the exact LibreDWG source that the build was made from.
+# Started by hand on main. Tags the version in package.json, and makes a release with the exact LibreDWG source
+# that the build was made from.
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
       - run: cd libredwg/dist && sha256sum --check SHA256SUMS
       - name: Make the release
         run: |
           source libredwg/versions.env
+          TAG="v$(node -p 'require("./package.json").version')"
+          if gh release view "$TAG" > /dev/null 2>&1; then echo "$TAG is already released. Change the version first."; exit 1; fi
           archive="libredwg-source-$TAG.tar.gz"
           libredwg/source-archive.sh "$archive"
           cp libredwg/dist/SHA256SUMS "libredwg-build-$TAG.sha256"
-          gh release create "$TAG" "$archive" "libredwg-build-$TAG.sha256" --verify-tag --title "$TAG" --notes \
+          gh release create "$TAG" "$archive" "libredwg-build-$TAG.sha256" --target "$GITHUB_SHA" --title "$TAG" --notes \
             "The attached archive is the exact source of the LibreDWG build in this version: LibreDWG commit $LIBREDWG_COMMIT, compiled with Emscripten $EMSCRIPTEN_VERSION."
